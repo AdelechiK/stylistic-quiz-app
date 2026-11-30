@@ -7,6 +7,7 @@
   padding: 0 24px env(safe-area-inset-bottom);
   display: flex;
   flex-direction: column;
+  overflow: clip;
 }
 
 /* Планшеты и десктоп: широкая карточка, крупнее ритм */
@@ -94,55 +95,25 @@
   }
 }
 
+/* Экраны едут slide-механикой из motion (App.tsx), без CSS-анимаций здесь. */
+
+.screen-host {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
 .screen {
   flex: 1;
   display: flex;
   flex-direction: column;
   min-height: calc(100svh - env(safe-area-inset-bottom));
-  animation: screen-in 320ms var(--ease-out) both;
-}
-
-@keyframes screen-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.99);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* View Transitions: новый экран проявляется поверх старого.
-   Старый снапшот не гасим — кроссфейд с полным затуханием на тёмном фоне
-   даёт провал яркости («подмигивание»). */
-
-.vt-running .screen {
-  animation: none;
-}
-
-::view-transition-old(root) {
-  animation: none;
-}
-
-::view-transition-new(root) {
-  animation: vt-in 280ms var(--ease-out) both;
-}
-
-@keyframes vt-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.99);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .screen {
-    animation: none !important;
-  }
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation: none !important;
+  .screen-host {
+    min-height: calc(100svh - env(safe-area-inset-bottom));
   }
 }
 
@@ -1246,6 +1217,133 @@
 .results-footer {
   display: flex;
   justify-content: center;
+}
+
+/* Share sheet — паттерн beUI bottom-sheet */
+
+.sheet-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: rgba(0, 0, 0, 0.62);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.sheet {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  padding: 10px 20px calc(20px + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border: 1px solid var(--stroke);
+  border-bottom: 0;
+  border-radius: 24px 24px 0 0;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.sheet-grabber {
+  display: block;
+  width: 36px;
+  height: 5px;
+  margin: 0 auto 14px;
+  border-radius: 999px;
+  background: var(--stroke);
+}
+
+.sheet-title {
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 22px;
+  text-align: center;
+}
+
+.sheet-preview {
+  margin: 4px auto 0;
+  max-width: 420px;
+  color: var(--text-dim);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.sheet-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.sheet-row {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  padding: 0 18px;
+  background: color-mix(in srgb, var(--text) 5%, var(--surface));
+  border: 1px solid var(--stroke);
+  border-radius: 26px;
+  text-align: left;
+  transition: border-color 160ms var(--ease), transform 120ms var(--ease);
+}
+
+.sheet-row:active {
+  transform: scale(0.99);
+}
+
+.sheet-row-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  color: var(--text);
+}
+
+.sheet-row-icon-accent {
+  color: var(--accent);
+}
+
+.sheet-x {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.sheet-row-label {
+  margin-left: 14px;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.sheet-row-done {
+  display: inline-flex;
+  margin-left: auto;
+  color: var(--good);
+}
+
+@media (hover: hover) {
+  .sheet-row:hover {
+    border-color: color-mix(in srgb, var(--text) 26%, var(--stroke));
+  }
 }
 
 /* Ховеры — только для устройств с курсором */

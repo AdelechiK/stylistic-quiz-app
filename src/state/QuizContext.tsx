@@ -1,5 +1,4 @@
 import { createContext, useContext, useReducer, useRef, type ReactNode } from 'react'
-import { flushSync } from 'react-dom'
 import {
   initialState,
   quizReducer,
@@ -78,40 +77,8 @@ function toUIQuestions(
   }))
 }
 
-const SCREEN_ACTIONS = new Set<Action['type']>([
-  'GO_NAME',
-  'GO_INVITE',
-  'GO_GATEWAY',
-  'QUIZ_STARTED',
-  'FINISHED',
-  'GO_MISSED',
-  'GO_RESULTS',
-  'TRY_AGAIN',
-])
-
-function smoothScreenChange(run: () => void) {
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const start = (document as Document & { startViewTransition?: (cb: () => void) => unknown })
-    .startViewTransition
-  if (!start || reduce) {
-    run()
-    return
-  }
-  const root = document.documentElement
-  root.classList.add('vt-running')
-  const done = () => root.classList.remove('vt-running')
-  const transition = start.call(document, () => flushSync(run)) as
-    | { finished?: Promise<void>; skipTransition?: () => void }
-    | undefined
-  if (transition?.finished) {
-    transition.finished.then(done, done)
-  } else {
-    done()
-  }
-}
-
 export function QuizProvider({ children }: { children: ReactNode }) {
-  const [rawState, rawDispatch] = useReducer(quizReducer, undefined, () => {
+  const [state, dispatch] = useReducer(quizReducer, undefined, () => {
     const settings = loadSettings()
     return {
       ...initialState,
@@ -124,15 +91,6 @@ export function QuizProvider({ children }: { children: ReactNode }) {
   const toastTimer = useRef<number | null>(null)
   const apiDegraded = useRef(false)
   const pendingAnswer = useRef<Promise<void> | null>(null)
-
-  const state = rawState
-  const dispatch = (action: Action) => {
-    if (SCREEN_ACTIONS.has(action.type)) {
-      smoothScreenChange(() => rawDispatch(action))
-    } else {
-      rawDispatch(action)
-    }
-  }
 
   const toast = (message: string) => {
     dispatch({ type: 'TOAST', message })

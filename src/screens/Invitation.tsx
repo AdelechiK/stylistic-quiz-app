@@ -1,24 +1,17 @@
+import { useState } from 'react'
 import { Send, Share } from 'lucide-react'
 import { OniLogo } from '../components/OniLogo'
+import { ShareSheet, type SharePayload } from '../components/ShareSheet'
 import { useQuiz } from '../state/QuizContext'
-import { share } from '../lib/share'
+import { appUrl, quizShareText } from '../lib/share'
 import { openPrivacy } from '../lib/navigation'
 
 export function Invitation() {
   const { dispatch, toast } = useQuiz()
+  const [sheet, setSheet] = useState<SharePayload | null>(null)
 
-  const onShare = async () => {
-    try {
-      await share({
-        title: 'Stylistic Devices Quiz',
-        text: 'Stylistic Devices Quiz, delivered by Oni.',
-        url: window.location.origin + import.meta.env.BASE_URL,
-      })
-      toast('Copied.')
-    } catch {
-      toast('Sharing is unavailable.')
-    }
-  }
+  const openShare = () =>
+    setSheet({ title: 'Share Quiz', text: quizShareText(), url: appUrl() })
 
   return (
     <div className="screen screen-invite">
@@ -52,13 +45,13 @@ export function Invitation() {
       </p>
 
       <footer className="invite-footer">
-        <button type="button" className="link" onClick={onShare}>
+        <button type="button" className="link" onClick={openShare}>
           <Share size={18} strokeWidth={2} aria-hidden="true" />
           Share Quiz
         </button>
         <a
           className="link"
-          href="https://t.me/oni"
+          href="https://t.me/OniCoderBot"
           target="_blank"
           rel="noreferrer"
           aria-label="Message Oni on Telegram"
@@ -67,6 +60,13 @@ export function Invitation() {
           <Send size={16} strokeWidth={2} aria-hidden="true" />
         </a>
       </footer>
+
+      <ShareSheet
+        open={sheet !== null}
+        onClose={() => setSheet(null)}
+        payload={sheet ?? { title: 'Share Quiz', text: quizShareText(), url: appUrl() }}
+        onError={(message) => toast(message)}
+      />
     </div>
   )
 }

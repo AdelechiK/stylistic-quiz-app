@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { ArrowRight, BookOpen, Quote, Shuffle, Share } from 'lucide-react'
 import { MODE_META, MODE_ORDER } from '../data/modes'
 import { POOL_SIZES } from '../data/questions'
+import { ShareSheet, type SharePayload } from '../components/ShareSheet'
 import { useQuiz } from '../state/QuizContext'
-import { share } from '../lib/share'
+import { appUrl, quizShareText } from '../lib/share'
 import { saveMode } from '../lib/storage'
 
 const ICONS = { mixed: Shuffle, def: BookOpen, ex: Quote }
@@ -11,22 +12,13 @@ const ICONS = { mixed: Shuffle, def: BookOpen, ex: Quote }
 export function Gateway() {
   const { state, dispatch, startQuiz, toast } = useQuiz()
   const [starting, setStarting] = useState(false)
+  const [sheet, setSheet] = useState<SharePayload | null>(null)
   const max = POOL_SIZES[state.mode]
   const count = Math.min(state.count, max)
   const fill = max > 1 ? ((count - 1) / (max - 1)) * 100 : 0
 
-  const onShare = async () => {
-    try {
-      await share({
-        title: 'Stylistic Devices Quiz',
-        text: 'Stylistic Devices Quiz, delivered by Oni.',
-        url: window.location.origin + import.meta.env.BASE_URL,
-      })
-      toast('Copied.')
-    } catch {
-      toast('Sharing is unavailable.')
-    }
-  }
+  const openShare = () =>
+    setSheet({ title: 'Share Quiz', text: quizShareText(), url: appUrl() })
 
   const selectMode = (mode: typeof MODE_ORDER[number]) => {
     dispatch({ type: 'MODE_CHANGED', mode })
@@ -119,11 +111,18 @@ export function Gateway() {
       </button>
 
       <footer className="gw-footer">
-        <button type="button" className="link" onClick={onShare}>
+        <button type="button" className="link" onClick={openShare}>
           <Share size={18} strokeWidth={2} aria-hidden="true" />
           Share Quiz
         </button>
       </footer>
+
+      <ShareSheet
+        open={sheet !== null}
+        onClose={() => setSheet(null)}
+        payload={sheet ?? { title: 'Share Quiz', text: quizShareText(), url: appUrl() }}
+        onError={(message) => toast(message)}
+      />
     </div>
   )
 }

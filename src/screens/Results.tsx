@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { Check, ChevronRight, Eye, RotateCcw, Share, Trophy } from 'lucide-react'
 import { Ring } from '../components/Ring'
 import { LeaderboardRow, LeaderboardMeRow } from '../components/LeaderboardRow'
+import { ShareSheet, type SharePayload } from '../components/ShareSheet'
 import { useQuiz } from '../state/QuizContext'
-import { share } from '../lib/share'
+import { appUrl, quizShareText, resultShareText } from '../lib/share'
 
 const VISIBLE_ROWS = 5
 
@@ -16,22 +18,20 @@ function verdict(percent: number): string {
 export function Results() {
   const { state, dispatch, toast } = useQuiz()
   const { score, questions, percent, missed, leaderboard, name } = state
+  const [sheet, setSheet] = useState<SharePayload | null>(null)
 
   const total = questions.length
   const board = leaderboard
 
-  const onShare = async () => {
-    try {
-      await share({
-        title: 'Stylistic Devices Quiz',
-        text: `I scored ${Math.round(percent)}% on the Stylistic Devices Quiz!`,
-        url: window.location.origin + import.meta.env.BASE_URL,
-      })
-      toast('Copied.')
-    } catch {
-      toast('Sharing is unavailable.')
-    }
-  }
+  const openResultShare = () =>
+    setSheet({
+      title: 'Share Results',
+      text: resultShareText(Math.round(percent)),
+      url: appUrl(),
+    })
+
+  const openQuizShare = () =>
+    setSheet({ title: 'Share Quiz', text: quizShareText(), url: appUrl() })
 
   const entries = board?.entries ?? []
   const visible = board?.showAll ? entries : entries.slice(0, VISIBLE_ROWS)
@@ -52,7 +52,7 @@ export function Results() {
       </p>
 
       <div className="results-share">
-        <button type="button" className="link" onClick={onShare}>
+        <button type="button" className="link" onClick={openResultShare}>
           <Share size={20} strokeWidth={2} aria-hidden="true" />
           Share Results
         </button>
@@ -122,11 +122,20 @@ export function Results() {
       </section>
 
       <footer className="results-footer">
-        <button type="button" className="link" onClick={onShare}>
+        <button type="button" className="link" onClick={openQuizShare}>
           <Share size={20} strokeWidth={2} aria-hidden="true" />
           Share Quiz
         </button>
       </footer>
+
+      <ShareSheet
+        open={sheet !== null}
+        onClose={() => setSheet(null)}
+        payload={
+          sheet ?? { title: 'Share Quiz', text: quizShareText(), url: appUrl() }
+        }
+        onError={(message) => toast(message)}
+      />
     </div>
   )
 }
