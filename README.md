@@ -30,8 +30,6 @@ python3 -m http.server 8899   # открыть http://localhost:8899/dist/
 
 ### Cloudflare Pages
 
-Проект уже подготовлен: `wrangler.toml` (`name = "stylistic-quiz"`, `pages_build_output_dir = "dist"`).
-
 ```sh
 npm run build
 npx wrangler pages deploy dist --project-name=stylistic-quiz
@@ -41,23 +39,13 @@ npx wrangler pages deploy dist --project-name=stylistic-quiz
 
 ### GitHub Pages
 
-Сборка кладётся в `dist`, пути в HTML относительные, `.nojekyll` уже в `public/`.
+Репозиторий: https://github.com/AdelechiK/stylistic-quiz-app (публичный, Pages работает без VPN).
 
-```sh
-npm run build
-git add -A
-git commit -m "Build quiz"
-git push origin main
-```
+Деплой автоматический: `.github/workflows/deploy.yml` собирает `dist` на каждый пуш в `main` и выкладывает через Actions. `scripts/make-404.mjs` (висит на `npm run build`) копирует `index.html` в `404.html` с абсолютными путями — прямые ссылки вида `/privacy` открываются.
 
-В настройках репозитория: Settings → Pages → Source: Deploy from a branch, branch `main`, папка `/ (root)` не подойдёт, нужен каталог со сборкой. Вариант без ветки `gh-pages`:
+Адрес: https://adelechik.github.io/stylistic-quiz-app/
 
-```sh
-npm run build
-npx gh-pages -d dist
-```
-
-Адрес: https://adelechik.github.io/stylistic-quiz/
+Сборка использует относительные пути ассетов (`renderBuiltUrl`), поэтому один `dist` подходит обоим хостингам.
 
 ## Структура
 
