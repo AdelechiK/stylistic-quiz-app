@@ -27,11 +27,18 @@ function useScreenVariants() {
   const reduce = useReducedMotion()
 
   const slide: Variants = {
-    enter: (dir: number) =>
-      reduce ? { opacity: 0 } : { x: dir >= 0 ? '100%' : '-30%', opacity: dir >= 0 ? 1 : 0.4 },
+    // Выход быстрый (успевает уйти до прибытия нового), въезд плавный.
+    enter: (dir: number) => ({
+      x: dir >= 0 ? '100%' : '-30%',
+      opacity: dir >= 0 ? 1 : 0.4,
+      transition: { duration: reduce ? 0.15 : 0.52, ease: DRAWER },
+    }),
     center: { x: 0, opacity: 1 },
-    exit: (dir: number) =>
-      reduce ? { opacity: 0 } : { x: dir >= 0 ? '-30%' : '100%', opacity: dir >= 0 ? 0.4 : 1 },
+    exit: (dir: number) => ({
+      x: dir >= 0 ? '-40%' : '105%',
+      opacity: 0,
+      transition: { duration: reduce ? 0.15 : 0.3, ease: DRAWER },
+    }),
   }
 
   return slide
@@ -109,7 +116,6 @@ function QuizFlow() {
             initial="enter"
             animate="center"
             exit="exit"
-            transition={{ duration: 0.42, ease: DRAWER }}
           >
             {screenKey === 'invite' ? <Invitation /> : null}
             {screenKey === 'name' ? <Name /> : null}
@@ -141,7 +147,6 @@ export function App() {
             initial="enter"
             animate="center"
             exit="exit"
-            transition={{ duration: 0.42, ease: DRAWER }}
           >
             <Privacy />
           </motion.div>
@@ -154,7 +159,6 @@ export function App() {
             initial="enter"
             animate="center"
             exit="exit"
-            transition={{ duration: 0.42, ease: DRAWER }}
           >
             <QuizFlow />
           </motion.div>

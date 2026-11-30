@@ -15,20 +15,23 @@ const EYE_RIGHT_X = 44
 const EYE_Y = 29.5
 const EYE_CENTER_Y = EYE_Y + EYE_HEIGHT / 2
 
-const MAX_ROTATE_DEG = 16
+const MAX_ROTATE_DEG = 20
 const MAX_GAZE_X = 16
 const MAX_GAZE_Y = 11
-const GLANCE_ROTATE_DEG = 14
 const GLANCE_X = 14
 const GLANCE_Y = 10
 const GLANCE_HOLD_MS = 900
 const BLINK_CLOSED_MS = 90
 const EASE = 0.12
 const BLINK_EASE = 0.4
+const DEG = 180 / Math.PI
+const ORBIT_SCALE = 0.16
 
 const randomBetween = (min: number, max: number) => min + Math.random() * (max - min)
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
+
+const wrap180 = (angle: number) => ((angle + 180) % 360 + 360) % 360 - 180
 
 export function OniLogo({ size = 140, expression = 'neutral' }: OniLogoProps) {
   const moveRef = useRef<SVGGElement>(null)
@@ -64,14 +67,17 @@ export function OniLogo({ size = 140, expression = 'neutral' }: OniLogoProps) {
     const baseY = interested ? -4 : 0
     const baseRot = interested ? -5 : 0
 
-    // Орбитальная модель: глаза сдвигаются по направлению к цели и
-    // поворачиваются вокруг центра блоба по горизонтали (как взгляд по дуге).
-    const aim = (nx: number, ny: number) => {
+    // Орбитальная модель: глаза едут к цели по прямой, а пара при этом
+    // огибает центр блоба в сторону цели — угол наклона следует за
+    // направлением взгляда, без единого «застрявшего» градуса.
+    const aim = (nx: number, ny: number, maxX: number, maxY: number) => {
       const amp = Math.min(1, Math.hypot(nx, ny))
+      const theta = Math.atan2(ny, nx) * DEG
+      const orbit = wrap180(theta + 90) * ORBIT_SCALE * amp
       return {
-        x: nx * MAX_GAZE_X * amp,
-        y: ny * MAX_GAZE_Y * amp,
-        rot: clamp(nx * MAX_ROTATE_DEG * amp, -MAX_ROTATE_DEG, MAX_ROTATE_DEG),
+        x: nx * maxX * amp,
+        y: ny * maxY * amp,
+        rot: clamp(orbit, -MAX_ROTATE_DEG, MAX_ROTATE_DEG),
       }
     }
 
@@ -80,7 +86,7 @@ export function OniLogo({ size = 140, expression = 'neutral' }: OniLogoProps) {
       if (!rect || rect.width === 0) return
       const nx = clamp((event.clientX - rect.left - rect.width / 2) / (rect.width / 2), -1, 1)
       const ny = clamp((event.clientY - rect.top - rect.height / 2) / (rect.height / 2), -1, 1)
-      const t = aim(nx, ny)
+      const t = aim(nx, ny, MAX_GAZE_X, MAX_GAZE_Y)
       gazeX = t.x
       gazeY = t.y
       gazeRot = t.rot
@@ -115,17 +121,18 @@ export function OniLogo({ size = 140, expression = 'neutral' }: OniLogoProps) {
     if (!reduced) {
       // Оглядывание по углам: верх-лево, верх-право, низ-лево, низ-право.
       const corners = [
-        { x: -GLANCE_X, y: -GLANCE_Y, rot: -GLANCE_ROTATE_DEG },
-        { x: GLANCE_X, y: -GLANCE_Y, rot: GLANCE_ROTATE_DEG },
-        { x: -GLANCE_X, y: GLANCE_Y, rot: -GLANCE_ROTATE_DEG * 0.6 },
-        { x: GLANCE_X, y: GLANCE_Y, rot: GLANCE_ROTATE_DEG * 0.6 },
+        { nx: -1, ny: -1 },
+        { nx: 1, ny: -1 },
+        { nx: -1, ny: 1 },
+        { nx: 1, ny: 1 },
       ]
       const scheduleGlance = () => {
         later(() => {
           const corner = corners[Math.floor(Math.random() * corners.length)]
-          glanceX = corner.x
-          glanceY = corner.y
-          glanceRot = corner.rot
+          const t = aim(corner.nx, corner.ny, GLANCE_X, GLANCE_Y)
+          glanceX = t.x
+          glanceY = t.y
+          glanceRot = t.rot
           later(() => {
             glanceX = 0
             glanceY = 0
@@ -146,7 +153,8 @@ export function OniLogo({ size = 140, expression = 'neutral' }: OniLogoProps) {
       if (disposed) return
       x += (baseX + gazeX + glanceX - x) * EASE
       y += (baseY + gazeY + glanceY - y) * EASE
-      rot += (baseRot + gazeRot + glanceRot - rot) * EASE
+      const rotTarget = clamp(baseRot + gazeRot + glanceRot, -MAX_ROTATE_DEG, MAX_ROTATE_DEG)
+      rot += (rotTarget - rot) * EASE
       blink += (blinkTarget - blink) * BLINK_EASE
       moveEl.style.transform = `rotate(${rot.toFixed(2)}deg) translate(${x.toFixed(3)}px, ${y.toFixed(3)}px)`
       blinkEl.style.transform = `translateY(${EYE_CENTER_Y}px) scaleY(${blink.toFixed(3)}) translateY(${-EYE_CENTER_Y}px)`
