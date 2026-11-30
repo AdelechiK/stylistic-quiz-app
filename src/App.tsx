@@ -27,17 +27,20 @@ function useScreenVariants() {
   const reduce = useReducedMotion()
 
   const slide: Variants = {
-    // Выход быстрый (успевает уйти до прибытия нового), въезд плавный.
+    // Шторка: новый экран заезжает поверх неподвижного старого и полностью
+    // его накрывает к концу. Интерфейсы не смешиваются и не стоят рядом.
     enter: (dir: number) => ({
-      x: dir >= 0 ? '100%' : '-30%',
-      opacity: dir >= 0 ? 1 : 0.4,
-      transition: { duration: reduce ? 0.15 : 0.52, ease: DRAWER },
+      x: dir >= 0 ? '100%' : '-100%',
+      opacity: 1,
+      zIndex: 1,
+      transition: { duration: reduce ? 0.15 : 0.5, ease: DRAWER },
     }),
-    center: { x: 0, opacity: 1 },
-    exit: (dir: number) => ({
-      x: dir >= 0 ? '-40%' : '105%',
-      opacity: 0,
-      transition: { duration: reduce ? 0.15 : 0.3, ease: DRAWER },
+    center: { x: 0, opacity: 1, zIndex: 1 },
+    exit: () => ({
+      x: 0,
+      opacity: 1,
+      zIndex: 0,
+      transition: { duration: reduce ? 0.15 : 0.5, ease: DRAWER },
     }),
   }
 

@@ -20,6 +20,9 @@ const MAX_GAZE_X = 16
 const MAX_GAZE_Y = 11
 const GLANCE_X = 14
 const GLANCE_Y = 10
+// Суммарный сдвиг (курсор + оглядывание) клампится радиально: дальний угол
+// глаза (28 юнитов от центра) плюс сдвиг должен укладываться в радиус 48.
+const MAX_OFFSET = 14
 const GLANCE_HOLD_MS = 900
 const BLINK_CLOSED_MS = 90
 const EASE = 0.12
@@ -151,8 +154,15 @@ export function OniLogo({ size = 140, expression = 'neutral' }: OniLogoProps) {
 
     const frame = () => {
       if (disposed) return
-      x += (baseX + gazeX + glanceX - x) * EASE
-      y += (baseY + gazeY + glanceY - y) * EASE
+      let tx = baseX + gazeX + glanceX
+      let ty = baseY + gazeY + glanceY
+      const mag = Math.hypot(tx, ty)
+      if (mag > MAX_OFFSET) {
+        tx = (tx / mag) * MAX_OFFSET
+        ty = (ty / mag) * MAX_OFFSET
+      }
+      x += (tx - x) * EASE
+      y += (ty - y) * EASE
       const rotTarget = clamp(baseRot + gazeRot + glanceRot, -MAX_ROTATE_DEG, MAX_ROTATE_DEG)
       rot += (rotTarget - rot) * EASE
       blink += (blinkTarget - blink) * BLINK_EASE
