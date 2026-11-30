@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion, type Transition, type Variants } from 'motion/react'
 import { QuizProvider, useQuiz } from './state/QuizContext'
 import { Invitation } from './screens/Invitation'
 import { Name } from './screens/Name'
@@ -13,6 +13,7 @@ import { initLocationListener, isPrivacyPath, subscribeLocation } from './lib/na
 // Переходы экранов — короткий fade-out/fade-in без трансформаций: новый
 // экран проявляется поверх уходящего, уходящий гаснет под ним.
 const DRAWER = [0.32, 0.72, 0, 1] as const
+const TOAST_SPRING: Transition = { type: 'spring', stiffness: 520, damping: 38, mass: 0.8 }
 
 function useScreenVariants() {
   const reduce = useReducedMotion()
@@ -87,7 +88,7 @@ function Toast() {
           initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={reduce ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.98 }}
-          transition={{ duration: 0.24, ease: DRAWER }}
+          transition={reduce ? { duration: 0 } : TOAST_SPRING}
         >
           {state.toast}
         </motion.div>

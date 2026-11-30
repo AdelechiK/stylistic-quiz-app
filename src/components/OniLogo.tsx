@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useReducedMotion } from 'motion/react'
 
 type OniExpression = 'neutral' | 'interested'
 
@@ -24,9 +25,8 @@ const GLANCE_Y = 10
 // глаза (28 юнитов от центра) плюс сдвиг должен укладываться в радиус 48.
 const MAX_OFFSET = 14
 const GLANCE_HOLD_MS = 900
+const POINTER_IDLE_MS = 1300
 const BLINK_CLOSED_MS = 90
-const EASE = 0.12
-const BLINK_EASE = 0.4
 const DEG = 180 / Math.PI
 const ORBIT_SCALE = 0.16
 
@@ -39,6 +39,7 @@ const wrap180 = (angle: number) => ((angle + 180) % 360 + 360) % 360 - 180
 export function OniLogo({ size = 140, expression = 'neutral' }: OniLogoProps) {
   const moveRef = useRef<SVGGElement>(null)
   const blinkRef = useRef<SVGGElement>(null)
+  const reduce = useReducedMotion()
 
   useEffect(() => {
     const moveEl = moveRef.current
@@ -46,24 +47,37 @@ export function OniLogo({ size = 140, expression = 'neutral' }: OniLogoProps) {
     if (!moveEl || !blinkEl) return
 
     const canTrack = window.matchMedia('(hover: hover) and (pointer: fine)').matches
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduced = reduce === true || window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const interested = expression === 'interested'
+
+    if (reduced) {
+      moveEl.style.transform = `rotate(${interested ? -5 : 0}deg) translate(${interested ? 3 : 0}px, ${interested ? -4 : 0}px)`
+      blinkEl.style.transform = 'none'
+      return
+    }
 
     let gazeX = 0
     let gazeY = 0
     let gazeRot = 0
+    let pointerActive = false
+    let pointerIdleTimer = 0
     let glanceX = 0
     let glanceY = 0
     let glanceRot = 0
+    let saccadeX = 0
+    let saccadeY = 0
+    let saccadeRot = 0
     let blinkTarget = 1
     let raf = 0
     let disposed = false
-    const timers: number[] = []
+    let paused = document.hidden
+    const timers = new Set<number>()
     const later = (fn: () => void, ms: number) => {
       const id = window.setTimeout(() => {
-        if (!disposed) fn()
+        timers.delete(id)
+        if (!disposed && !paused) fn()
       }, ms)
-      timers.push(id)
+      timers.add(id)
     }
 
     const baseX = interested ? 3 : 0
@@ -93,8 +107,18 @@ export function OniLogo({ size = 140, expression = 'neutral' }: OniLogoProps) {
       gazeX = t.x
       gazeY = t.y
       gazeRot = t.rot
+      pointerActive = true
+      window.clearTimeout(pointerIdleTimer)
+      pointerIdleTimer = window.setTimeout(() => {
+        pointerActive = false
+        gazeX = 0
+        gazeY = 0
+        gazeRot = 0
+      }, POINTER_IDLE_MS)
     }
     const resetGaze = () => {
+      window.clearTimeout(pointerIdleTimer)
+      pointerActive = false
       gazeX = 0
       gazeY = 0
       gazeRot = 0
@@ -102,7 +126,22 @@ export function OniLogo({ size = 140, expression = 'neutral' }: OniLogoProps) {
     const onMouseOut = (event: MouseEvent) => {
       if (!event.relatedTarget) resetGaze()
     }
+    const onVisibilityChange = () => {
+      paused = document.hidden
+      lastFrame = 0
+      if (paused) {
+        cancelAnimationFrame(raf)
+        timers.forEach((id) => window.clearTimeout(id))
+        timers.clear()
+      } else {
+        scheduleBlink()
+        scheduleSaccade()
+        scheduleGlance()
+        raf = requestAnimationFrame(frame)
+      }
+    }
 
+    document.addEventListener('visibilitychange', onVisibilityChange)
     if (canTrack && !reduced) {
       window.addEventListener('mousemove', onMouseMove, { passive: true })
       document.addEventListener('mouseout', onMouseOut)
@@ -110,77 +149,121 @@ export function OniLogo({ size = 140, expression = 'neutral' }: OniLogoProps) {
     }
 
     const scheduleBlink = () => {
-      const [min, max] = reduced ? [4000, 4000] : interested ? [3500, 6000] : [2200, 4500]
       later(() => {
+        const doubleBlink = Math.random() < 0.18
         blinkTarget = 0.08
         later(() => {
           blinkTarget = 1
-          scheduleBlink()
+          if (doubleBlink) {
+            later(() => {
+              blinkTarget = 0.08
+              later(() => {
+                blinkTarget = 1
+                scheduleBlink()
+              }, BLINK_CLOSED_MS)
+            }, randomBetween(110, 190))
+          } else {
+            scheduleBlink()
+          }
         }, BLINK_CLOSED_MS)
-      }, randomBetween(min, max))
+      }, randomBetween(interested ? 3500 : 2200, interested ? 6500 : 4800))
     }
-    scheduleBlink()
-
-    if (!reduced) {
-      // Оглядывание по углам: верх-лево, верх-право, низ-лево, низ-право.
-      const corners = [
-        { nx: -1, ny: -1 },
-        { nx: 1, ny: -1 },
-        { nx: -1, ny: 1 },
-        { nx: 1, ny: 1 },
-      ]
-      const scheduleGlance = () => {
+    const corners = [
+      { nx: -1, ny: -1 },
+      { nx: 1, ny: -1 },
+      { nx: -1, ny: 1 },
+      { nx: 1, ny: 1 },
+    ]
+    const scheduleSaccade = () => {
+      later(() => {
+        const corner = corners[Math.floor(Math.random() * corners.length)]
+        const t = aim(corner.nx, corner.ny, randomBetween(1.5, 3.2), randomBetween(1.2, 2.6))
+        saccadeX = t.x
+        saccadeY = t.y
+        saccadeRot = t.rot * 0.35
         later(() => {
-          const corner = corners[Math.floor(Math.random() * corners.length)]
-          const t = aim(corner.nx, corner.ny, GLANCE_X, GLANCE_Y)
-          glanceX = t.x
-          glanceY = t.y
-          glanceRot = t.rot
-          later(() => {
-            glanceX = 0
-            glanceY = 0
-            glanceRot = 0
-            scheduleGlance()
-          }, GLANCE_HOLD_MS)
-        }, randomBetween(4000, 7000))
-      }
-      scheduleGlance()
+          saccadeX = 0
+          saccadeY = 0
+          saccadeRot = 0
+          scheduleSaccade()
+        }, randomBetween(220, 420))
+      }, randomBetween(1400, 3800))
     }
-
+    const cornersForGlance = [
+      { nx: -1, ny: -1 },
+      { nx: 1, ny: -1 },
+      { nx: -1, ny: 1 },
+      { nx: 1, ny: 1 },
+    ]
+    const scheduleGlance = () => {
+      later(() => {
+        const corner = cornersForGlance[Math.floor(Math.random() * cornersForGlance.length)]
+        const t = aim(corner.nx, corner.ny, GLANCE_X, GLANCE_Y)
+        glanceX = t.x
+        glanceY = t.y
+        glanceRot = t.rot
+        later(() => {
+          glanceX = 0
+          glanceY = 0
+          glanceRot = 0
+          scheduleGlance()
+        }, GLANCE_HOLD_MS)
+      }, randomBetween(5000, 9000))
+    }
     let x = baseX
     let y = baseY
     let rot = baseRot
     let blink = 1
+    let lastFrame = 0
+    let idlePhase = Math.random() * Math.PI * 2
+    glanceX = randomBetween(-2, 2)
+    glanceY = randomBetween(-1.5, 1.5)
+    const idleSpeed = 1 / randomBetween(1800, 2300)
 
-    const frame = () => {
+    const frame = (now: number) => {
       if (disposed) return
-      let tx = baseX + gazeX + glanceX
-      let ty = baseY + gazeY + glanceY
+      const delta = lastFrame === 0 ? 16.7 : Math.min(now - lastFrame, 50)
+      lastFrame = now
+      let tx = baseX + (pointerActive ? gazeX : 0) + glanceX + saccadeX
+      let ty = baseY + (pointerActive ? gazeY : 0) + glanceY + saccadeY
       const mag = Math.hypot(tx, ty)
       if (mag > MAX_OFFSET) {
         tx = (tx / mag) * MAX_OFFSET
         ty = (ty / mag) * MAX_OFFSET
       }
-      x += (tx - x) * EASE
-      y += (ty - y) * EASE
-      const rotTarget = clamp(baseRot + gazeRot + glanceRot, -MAX_ROTATE_DEG, MAX_ROTATE_DEG)
-      rot += (rotTarget - rot) * EASE
-      blink += (blinkTarget - blink) * BLINK_EASE
-      moveEl.style.transform = `rotate(${rot.toFixed(2)}deg) translate(${x.toFixed(3)}px, ${y.toFixed(3)}px)`
+      const follow = 1 - Math.exp(-delta / 145)
+      const settle = 1 - Math.exp(-delta / 55)
+      x += (tx - x) * follow
+      y += (ty - y) * follow
+      const rotTarget = clamp(baseRot + gazeRot + glanceRot + saccadeRot, -MAX_ROTATE_DEG, MAX_ROTATE_DEG)
+      rot += (rotTarget - rot) * follow
+      blink += (blinkTarget - blink) * settle
+      idlePhase += delta * idleSpeed
+      const breathX = Math.sin(idlePhase) * 0.28
+      const breathY = Math.sin(idlePhase * 0.72) * 0.38
+      const breathRot = Math.sin(idlePhase * 0.56) * 0.24
+      moveEl.style.transform = `rotate(${(rot + breathRot).toFixed(2)}deg) translate(${(x + breathX).toFixed(3)}px, ${(y + breathY).toFixed(3)}px)`
       blinkEl.style.transform = `translateY(${EYE_CENTER_Y}px) scaleY(${blink.toFixed(3)}) translateY(${-EYE_CENTER_Y}px)`
       raf = requestAnimationFrame(frame)
     }
-    raf = requestAnimationFrame(frame)
+    if (!paused) {
+      scheduleBlink()
+      scheduleSaccade()
+      scheduleGlance()
+      raf = requestAnimationFrame(frame)
+    }
 
     return () => {
       disposed = true
       cancelAnimationFrame(raf)
+      window.clearTimeout(pointerIdleTimer)
       timers.forEach((id) => window.clearTimeout(id))
+      timers.clear()
       window.removeEventListener('mousemove', onMouseMove)
       document.removeEventListener('mouseout', onMouseOut)
       window.removeEventListener('blur', resetGaze)
     }
-  }, [size, expression])
+  }, [size, expression, reduce])
 
   return (
     <svg

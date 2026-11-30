@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion, type Transition } from 'motion/react'
 import { Check, Link2, Send, Share2 } from 'lucide-react'
 
-// Паттерн beUI bottom-sheet: drawer-tween вместо пружины (один чистый
-// замедляющийся ход, без overshoot), скрим и поверхность едут на одной кривой.
 const DRAWER = [0.32, 0.72, 0, 1] as const
+const SHEET_SPRING: Transition = { type: 'spring', stiffness: 340, damping: 38, mass: 0.9 }
 
 export interface SharePayload {
   title: string
@@ -90,7 +89,7 @@ export function ShareSheet({ open, onClose, payload, onError }: ShareSheetProps)
             initial={reduce ? { opacity: 0 } : { y: '100%' }}
             animate={reduce ? { opacity: 1 } : { y: 0 }}
             exit={reduce ? { opacity: 0 } : { y: '100%' }}
-            transition={{ duration: reduce ? 0.15 : 0.42, ease: DRAWER }}
+            transition={reduce ? { duration: 0 } : SHEET_SPRING}
             drag={reduce ? false : 'y'}
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.55 }}
