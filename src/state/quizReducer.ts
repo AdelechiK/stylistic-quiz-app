@@ -37,7 +37,6 @@ export interface QuizState {
   score: number
   missed: MissedItem[]
   percent: number
-  checking: boolean
   leaderboard: LeaderboardState | null
   nameError: string | null
   namePending: boolean
@@ -60,7 +59,6 @@ export const initialState: QuizState = {
   score: 0,
   missed: [],
   percent: 0,
-  checking: false,
   leaderboard: null,
   nameError: null,
   namePending: false,
@@ -84,7 +82,6 @@ export type Action =
     }
   | { type: 'OPTION_SELECTED'; index: number }
   | { type: 'SWITCH_OFFLINE' }
-  | { type: 'CHECK_REQUESTED' }
   | {
       type: 'ANSWER_CHECKED'
       correct: boolean
@@ -135,7 +132,6 @@ export function quizReducer(state: QuizState, action: Action): QuizState {
         score: 0,
         missed: [],
         percent: 0,
-        checking: false,
         leaderboard: null,
         nameError: null,
         namePending: false,
@@ -145,9 +141,6 @@ export function quizReducer(state: QuizState, action: Action): QuizState {
       return { ...state, selected: action.index, phase: 'selecting' }
     case 'SWITCH_OFFLINE':
       return { ...state, offline: true, sessionId: null }
-    case 'CHECK_REQUESTED':
-      if (state.phase !== 'selecting' || state.checking) return state
-      return { ...state, checking: true }
     case 'ANSWER_CHECKED': {
       const current = state.questions[state.index]
       const missed =
@@ -156,7 +149,6 @@ export function quizReducer(state: QuizState, action: Action): QuizState {
           : state.missed
       return {
         ...state,
-        checking: false,
         phase: 'checked',
         correctIndex: action.correctIndex,
         feedback: {
@@ -176,7 +168,6 @@ export function quizReducer(state: QuizState, action: Action): QuizState {
         phase: 'idle',
         correctIndex: null,
         feedback: null,
-        checking: false,
       }
     case 'FINISHED':
       return {
@@ -184,7 +175,6 @@ export function quizReducer(state: QuizState, action: Action): QuizState {
         screen: 'results',
         percent: action.percent,
         score: action.score,
-        checking: false,
       }
     case 'LEADERBOARD_LOADED':
       return { ...state, leaderboard: action.payload }
@@ -209,7 +199,6 @@ export function quizReducer(state: QuizState, action: Action): QuizState {
         score: 0,
         missed: [],
         percent: 0,
-        checking: false,
         leaderboard: null,
       }
     case 'TOAST':

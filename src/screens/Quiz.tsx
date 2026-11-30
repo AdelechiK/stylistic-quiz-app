@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowLeft, ArrowRight, Check, LogOut, Target, X } from 'lucide-react'
 import { KindBadge } from '../components/KindBadge'
@@ -9,15 +9,39 @@ export function Quiz() {
   const { state, dispatch, checkAnswer, next } = useQuiz()
   const { questions, index, selected, phase, correctIndex, feedback } = state
   const [confirmLeave, setConfirmLeave] = useState(false)
+  const layerRef = useRef<HTMLDivElement>(null)
   const question = questions[index]
 
   useEffect(() => {
     if (!confirmLeave) return
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setConfirmLeave(false)
+      if (event.key === 'Escape') {
+        setConfirmLeave(false)
+        return
+      }
+      if (event.key !== 'Tab' || !layerRef.current) return
+      // Focus trap: Tab не должен уходить в закрытый фон.
+      const focusable = layerRef.current.querySelectorAll<HTMLElement>('button')
+      if (focusable.length === 0) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
     }
     document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = previousOverflow
+      opener?.focus()
+    }
   }, [confirmLeave])
 
   if (!question) {
@@ -66,7 +90,12 @@ export function Quiz() {
         </button>
       </div>
 
-      <div className="quiz-body" key={index}>
+      <div
+        className="quiz-body"
+        key={index}
+        onContextMenu={(event) => event.preventDefault()}
+        onCopy={(event) => event.preventDefault()}
+      >
         <div className="quiz-badge">
           <KindBadge kind={question.kind} />
         </div>
@@ -121,7 +150,7 @@ export function Quiz() {
             type="button"
             className="btn btn-accent"
             onClick={() => void checkAnswer()}
-            disabled={phase !== 'selecting' || state.checking}
+            disabled={phase !== 'selecting'}
           >
             Check
             <span className="btn-icon" aria-hidden="true">
@@ -134,6 +163,7 @@ export function Quiz() {
       {confirmLeave
         ? createPortal(
             <div
+              ref={layerRef}
               className="confirm-layer"
               role="dialog"
               aria-modal="true"
@@ -157,6 +187,7 @@ export function Quiz() {
                     type="button"
                     className="confirm-btn"
                     onClick={() => setConfirmLeave(false)}
+                    autoFocus
                   >
                     Keep playing
                   </button>

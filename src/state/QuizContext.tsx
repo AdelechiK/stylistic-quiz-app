@@ -87,7 +87,6 @@ export function QuizProvider({ children }: { children: ReactNode }) {
       count: Math.max(1, Math.min(settings.count, POOL_SIZES[settings.mode])),
     }
   })
-  const retried = useRef(false)
   const toastTimer = useRef<number | null>(null)
   const apiDegraded = useRef(false)
   const pendingAnswer = useRef<Promise<void> | null>(null)
@@ -125,7 +124,7 @@ export function QuizProvider({ children }: { children: ReactNode }) {
     }
 
     if (offline) questions = localQuestions(mode, count)
-    retried.current = false
+    pendingAnswer.current = null
     dispatch({ type: 'QUIZ_STARTED', sessionId, offline, questions })
   }
 
@@ -153,16 +152,16 @@ export function QuizProvider({ children }: { children: ReactNode }) {
 
     if (!sessionId || apiDegraded.current) return
 
+    // Ретрай — на каждый ответ: один transient-сбой не должен ломать всю сессию.
     const submit = (async () => {
       try {
         await submitAnswer(sessionId, question.id, question.options[selected])
       } catch (error) {
-        if (!isTransient(error) || retried.current) {
+        if (!isTransient(error)) {
           apiDegraded.current = true
           dispatch({ type: 'SWITCH_OFFLINE' })
           return
         }
-        retried.current = true
         try {
           await submitAnswer(sessionId, question.id, question.options[selected])
         } catch {

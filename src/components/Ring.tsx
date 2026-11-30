@@ -10,6 +10,7 @@ const COUNT_MS = 900
 
 export function Ring({ score, total, percent }: RingProps) {
   const clamped = Math.max(0, Math.min(100, percent))
+  const ringColor = clamped >= 80 ? 'var(--good)' : clamped >= 50 ? 'var(--gold)' : 'var(--bad)'
   const [progress, setProgress] = useState(0)
 
   useEffect(() => {
@@ -34,7 +35,10 @@ export function Ring({ score, total, percent }: RingProps) {
     }
   }, [score, total])
 
-  const style = { '--ring-fill': `${clamped * 3.6 * progress}deg` } as CSSProperties
+  const style = {
+    '--ring-fill': `${clamped * 3.6 * progress}deg`,
+    '--ring-color': ringColor,
+  } as CSSProperties
   return (
     <div
       className="ring"

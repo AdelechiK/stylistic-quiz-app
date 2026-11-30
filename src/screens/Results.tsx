@@ -31,7 +31,7 @@ export function Results() {
     }
     // Реальный шеринг: нативная отправка текста со ссылкой, без неё — шит.
     if (isNativeShareAvailable()) {
-      void share(payload)
+      void share(payload).catch(() => toast('Sharing is unavailable.'))
       return
     }
     setSheet(payload)
@@ -91,7 +91,12 @@ export function Results() {
         Try again
       </button>
 
-      <section className="lb-section" aria-label="Leaderboard">
+      <section
+        className="lb-section"
+        aria-label="Leaderboard"
+        onContextMenu={(event) => event.preventDefault()}
+        onCopy={(event) => event.preventDefault()}
+      >
         <h2 className="lb-title">
           <Trophy size={20} strokeWidth={2} aria-hidden="true" />
           Leaderboard

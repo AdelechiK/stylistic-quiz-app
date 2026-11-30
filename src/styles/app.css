@@ -859,6 +859,14 @@
 
 /* Feedback */
 
+/* Текст вопросов и лидерборда не выделяется и не копируется — против списывания. */
+
+.quiz-body,
+.lb-section {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 .feedback {
   margin-top: 12px;
   padding: 16px 20px;
@@ -960,8 +968,8 @@
   height: 140px;
   border-radius: 50%;
   background: conic-gradient(
-    var(--gold) 0deg,
-    var(--gold) var(--ring-fill),
+    var(--ring-color) 0deg,
+    var(--ring-color) var(--ring-fill),
     var(--surface) var(--ring-fill),
     var(--surface) 360deg
   );
@@ -1196,16 +1204,6 @@
   font-size: 15px;
   line-height: 20px;
   text-align: center;
-}
-
-.lb-empty .lb-empty-brand {
-  color: var(--gold);
-}
-
-.lb-empty .lb-empty-trophy {
-  display: inline-block;
-  vertical-align: -2px;
-  color: var(--gold);
 }
 
 .lb-me {
@@ -1655,14 +1653,32 @@
   }
 }
 
-/* Toast */
+/* Screen shield — при уходе со вкладки закрывает контент от multitask-обзора
+   и превью записей экрана. Мгновенный показ, без анимации. */
+
+.pscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: none;
+  background: var(--bg);
+}
+
+.pscreen[data-visible='true'] {
+  display: block;
+}
+
+/* Toast — центровка лэйаутом: motion пишет transform inline и снёс бы
+   translateX(-50%). Ошибки шита показываются поверх него, поэтому z выше sheet. */
 
 .toast {
   position: fixed;
-  left: 50%;
+  left: 0;
+  right: 0;
   bottom: 24px;
-  transform: translateX(-50%) translateY(8px);
-  z-index: 50;
+  margin-inline: auto;
+  width: fit-content;
+  z-index: 80;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1673,14 +1689,7 @@
   border-radius: 22px;
   color: var(--text);
   font-size: 15px;
-  opacity: 0;
-  transition: opacity 160ms var(--ease), transform 160ms var(--ease);
   pointer-events: none;
-}
-
-.toast[data-visible='true'] {
-  opacity: 1;
-  transform: translateX(-50%);
 }
 
 /* Адаптация по высоте: статичные экраны (инвайт, имя, gateway, квиз, пустой
@@ -2018,6 +2027,10 @@
     padding-top: 18px;
   }
 
+  .results-footer .link {
+    font-size: 17px;
+  }
+
   .results-ring-wrap {
     margin-top: 10px;
   }
@@ -2348,6 +2361,10 @@
 
   .screen-results {
     padding-top: 12px;
+  }
+
+  .results-footer .link {
+    font-size: 15px;
   }
 
   .results-greeting {
@@ -2781,6 +2798,10 @@
   .screen-results {
     padding-top: 8px;
     padding-bottom: 12px;
+  }
+
+  .results-footer .link {
+    font-size: 13px;
   }
 
   .results-greeting {

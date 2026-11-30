@@ -50,6 +50,30 @@ function usePrivacyRoute() {
   return privacy
 }
 
+// Экран-щит: скриншоты в вебе не блокируются, поэтому при уходе со вкладки
+// (сворачивание, переключение приложения) контент закрывается — multitask-обзор
+// и превью записей снимают уже закрытый кадр. Показ мгновенный, без анимации:
+// кадр в обзор попадает раньше, чем успела бы отыграть transition.
+function ScreenShield() {
+  const [covered, setCovered] = useState(() => document.hidden)
+
+  useEffect(() => {
+    const onVisibility = () => setCovered(document.hidden)
+    const onBlur = () => setCovered(true)
+    const onFocus = () => setCovered(false)
+    document.addEventListener('visibilitychange', onVisibility)
+    window.addEventListener('blur', onBlur)
+    window.addEventListener('focus', onFocus)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('blur', onBlur)
+      window.removeEventListener('focus', onFocus)
+    }
+  }, [])
+
+  return <div className="pscreen" data-visible={covered ? 'true' : 'false'} aria-hidden="true" />
+}
+
 function Toast() {
   const { state } = useQuiz()
   const reduce = useReducedMotion()
@@ -59,7 +83,6 @@ function Toast() {
       {state.toast ? (
         <motion.div
           className="toast"
-          data-visible="true"
           role="status"
           initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -114,6 +137,7 @@ export function App() {
 
   return (
     <QuizProvider>
+      <ScreenShield />
       <AnimatePresence initial={false} mode="popLayout">
         {privacy ? (
           <motion.div

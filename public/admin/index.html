@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#000000" />
+    <title>Stylistic Quiz — Admin</title>
+    <style>
+      :root {
+        --bg: #000000;
+        --surface: #1c1c1e;
+        --stroke: #38383c;
+        --text: #ffffff;
+        --text-dim: #8e8e93;
+        --accent: #0a84ff;
+        --good: #34c759;
+        --bad: #ff3b30;
+        --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+        --ease: cubic-bezier(0.32, 0.72, 0, 1);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100svh;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+
+      .card {
+        width: min(320px, 100%);
+        padding: 28px 20px 20px;
+        background: var(--surface);
+        border: 1px solid var(--stroke);
+        border-radius: 20px;
+        text-align: center;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 700;
+        line-height: 22px;
+      }
+
+      .sub {
+        margin-top: 6px;
+        color: var(--text-dim);
+        font-size: 13px;
+        line-height: 18px;
+      }
+
+      input {
+        display: block;
+        width: 100%;
+        height: 44px;
+        margin-top: 20px;
+        padding: 0 16px;
+        background: var(--bg);
+        border: 1px solid var(--stroke);
+        border-radius: 14px;
+        color: var(--text);
+        font-size: 15px;
+      }
+
+      input:focus {
+        border-color: var(--accent);
+        outline: none;
+      }
+
+      button {
+        display: block;
+        width: 100%;
+        height: 48px;
+        margin-top: 12px;
+        border-radius: 24px;
+        background: var(--accent);
+        color: var(--text);
+        font-size: 15px;
+        font-weight: 600;
+        border: 0;
+        cursor: pointer;
+        transition: transform 120ms var(--ease), opacity 150ms var(--ease);
+      }
+
+      button:active {
+        transform: scale(0.985);
+      }
+
+      button:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+
+      button.arm {
+        background: var(--bad);
+      }
+
+      .status {
+        margin-top: 14px;
+        min-height: 18px;
+        font-size: 13px;
+        line-height: 18px;
+        color: var(--text-dim);
+      }
+
+      .status.is-ok {
+        color: var(--good);
+      }
+
+      .status.is-err {
+        color: var(--bad);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <h1>Leaderboard reset</h1>
+      <p class="sub">Deletes every finished run and clears the board. Irreversible.</p>
+      <input
+        id="password"
+        type="password"
+        autocomplete="current-password"
+        placeholder="Admin password"
+        aria-label="Admin password"
+      />
+      <button id="reset" type="button" disabled>Reset leaderboard</button>
+      <p class="status" id="status" role="status"></p>
+    </main>
+
+    <script>
+      const API = 'https://stylistic-quiz-api.adelzaripov.workers.dev/api/v1'
+      const input = document.getElementById('password')
+      const button = document.getElementById('reset')
+      const status = document.getElementById('status')
+      let armed = false
+      let disarmTimer = 0
+
+      input.addEventListener('input', () => {
+        button.disabled = input.value.length === 0
+        disarm()
+      })
+
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && input.value.length > 0) button.click()
+      })
+
+      function disarm() {
+        armed = false
+        window.clearTimeout(disarmTimer)
+        button.classList.remove('arm')
+        button.textContent = 'Reset leaderboard'
+      }
+
+      button.addEventListener('click', async () => {
+        if (!armed) {
+          armed = true
+          button.classList.add('arm')
+          button.textContent = 'Sure? Tap again'
+          disarmTimer = window.setTimeout(disarm, 2500)
+          return
+        }
+        disarm()
+        button.disabled = true
+        status.className = 'status'
+        status.textContent = 'Resetting…'
+        try {
+          const response = await fetch(`${API}/admin/reset`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${input.value}` },
+          })
+          const body = await response.json().catch(() => null)
+          if (response.ok) {
+            status.className = 'status is-ok'
+            status.textContent = `Done. Deleted ${body?.deleted ?? 0} runs.`
+            input.value = ''
+          } else if (response.status === 401) {
+            status.className = 'status is-err'
+            status.textContent = 'Wrong password.'
+          } else {
+            status.className = 'status is-err'
+            status.textContent = body?.error ?? `HTTP ${response.status}`
+          }
+        } catch {
+          status.className = 'status is-err'
+          status.textContent = 'Network error. Try again.'
+        }
+        button.disabled = input.value.length === 0
+      })
+    </script>
+  </body>
+</html>
