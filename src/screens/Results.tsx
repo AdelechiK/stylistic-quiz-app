@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Check, ChevronRight, Eye, RotateCcw, Share, Trophy } from 'lucide-react'
+import { ChevronDown, ChevronRight, Eye, RotateCcw, Share, Trophy } from 'lucide-react'
 import { Ring } from '../components/Ring'
 import { LeaderboardRow, LeaderboardMeRow } from '../components/LeaderboardRow'
 import { ShareSheet, type SharePayload } from '../components/ShareSheet'
 import { useQuiz } from '../state/QuizContext'
-import { appUrl, quizShareText, resultShareText } from '../lib/share'
+import { appUrl, isNativeShareAvailable, quizShareText, resultShareText, share } from '../lib/share'
 
 const VISIBLE_ROWS = 5
 
@@ -23,12 +23,19 @@ export function Results() {
   const total = questions.length
   const board = leaderboard
 
-  const openResultShare = () =>
-    setSheet({
+  const openResultShare = () => {
+    const payload: SharePayload = {
       title: 'Share Results',
       text: resultShareText(Math.round(percent)),
       url: appUrl(),
-    })
+    }
+    // Реальный шеринг: нативная отправка текста со ссылкой, без неё — шит.
+    if (isNativeShareAvailable()) {
+      void share(payload)
+      return
+    }
+    setSheet(payload)
+  }
 
   const openQuizShare = () =>
     setSheet({ title: 'Share Quiz', text: quizShareText(), url: appUrl() })
@@ -89,7 +96,7 @@ export function Results() {
           <Trophy size={20} strokeWidth={2} aria-hidden="true" />
           Leaderboard
         </h2>
-        <p className="lb-sub">Adel is watching. Just saying.</p>
+        <p className="lb-sub">Ties are broken by dramatic timing.</p>
 
         {entries.length === 0 ? (
           <p className="lb-empty">This space intentionally left unbeaten.</p>
@@ -111,7 +118,7 @@ export function Results() {
                 className="lb-more"
                 onClick={() => dispatch({ type: 'SHOW_MORE' })}
               >
-                <Check size={22} strokeWidth={2} aria-hidden="true" />
+                <ChevronDown size={22} strokeWidth={2} aria-hidden="true" />
                 Show {hidden} more
               </button>
             ) : null}

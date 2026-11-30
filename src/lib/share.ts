@@ -7,8 +7,8 @@ export async function share(payload: { title: string; text?: string; url?: strin
       if (error instanceof Error && error.name === 'AbortError') return
     }
   }
-  const value = payload.url ?? payload.text ?? ''
-  if (typeof navigator !== 'undefined' && navigator.clipboard) {
+  const value = [payload.text, payload.url].filter(Boolean).join(' ')
+  if (value && typeof navigator !== 'undefined' && navigator.clipboard) {
     await navigator.clipboard.writeText(value)
     return
   }

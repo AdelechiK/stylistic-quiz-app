@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react'
 import { QuizProvider, useQuiz } from './state/QuizContext'
 import { Invitation } from './screens/Invitation'
@@ -10,41 +10,28 @@ import { Missed } from './screens/Missed'
 import { Privacy } from './screens/Privacy'
 import { initLocationListener, isPrivacyPath, subscribeLocation } from './lib/navigation'
 
-// iOS-push: экраны едут по горизонтали без кроссфейда. На чистом чёрном фоне
-// любой fade даёт двойную экспозицию или провал в чёрное («мигание»).
+// Переходы экранов — короткий fade-out/fade-in без трансформаций: новый
+// экран проявляется поверх уходящего, уходящий гаснет под ним.
 const DRAWER = [0.32, 0.72, 0, 1] as const
-
-const SCREEN_ORDER: Record<string, number> = {
-  invite: 0,
-  name: 1,
-  gateway: 2,
-  quiz: 3,
-  results: 4,
-  missed: 5,
-}
 
 function useScreenVariants() {
   const reduce = useReducedMotion()
 
-  const slide: Variants = {
-    // Шторка: новый экран заезжает поверх неподвижного старого и полностью
-    // его накрывает к концу. Интерфейсы не смешиваются и не стоят рядом.
-    enter: (dir: number) => ({
-      x: dir >= 0 ? '100%' : '-100%',
-      opacity: 1,
+  const fade: Variants = {
+    enter: {
+      opacity: 0,
       zIndex: 1,
-      transition: { duration: reduce ? 0.15 : 0.5, ease: DRAWER },
-    }),
-    center: { x: 0, opacity: 1, zIndex: 1 },
-    exit: () => ({
-      x: 0,
-      opacity: 1,
+      transition: { duration: reduce ? 0.12 : 0.28, ease: DRAWER },
+    },
+    center: { opacity: 1, zIndex: 1 },
+    exit: {
+      opacity: 0,
       zIndex: 0,
-      transition: { duration: reduce ? 0.15 : 0.5, ease: DRAWER },
-    }),
+      transition: { duration: reduce ? 0.12 : 0.28, ease: DRAWER },
+    },
   }
 
-  return slide
+  return fade
 }
 
 function usePrivacyRoute() {
@@ -89,19 +76,7 @@ function Toast() {
 function QuizFlow() {
   const { state } = useQuiz()
   const variants = useScreenVariants()
-  const prevScreen = useRef<string | null>(null)
-  const direction = useRef(1)
-
   const screenKey = state.screen
-  if (prevScreen.current !== screenKey) {
-    const prev = prevScreen.current
-    if (prev !== null) {
-      const from = SCREEN_ORDER[prev] ?? 0
-      const to = SCREEN_ORDER[screenKey] ?? 0
-      direction.current = to >= from ? 1 : -1
-    }
-    prevScreen.current = screenKey
-  }
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -110,11 +85,10 @@ function QuizFlow() {
   return (
     <>
       <div className="app">
-        <AnimatePresence initial={false} mode="popLayout" custom={direction.current}>
+        <AnimatePresence initial={false} mode="popLayout">
           <motion.div
             key={screenKey}
             className="screen-host"
-            custom={direction.current}
             variants={variants}
             initial="enter"
             animate="center"
@@ -145,7 +119,6 @@ export function App() {
           <motion.div
             key="privacy"
             className="screen-host"
-            custom={1}
             variants={variants}
             initial="enter"
             animate="center"
@@ -157,7 +130,6 @@ export function App() {
           <motion.div
             key="flow"
             className="screen-host"
-            custom={-1}
             variants={variants}
             initial="enter"
             animate="center"

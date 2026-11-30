@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ArrowLeft, ArrowRight, Check, LogOut, Target, X } from 'lucide-react'
 import { KindBadge } from '../components/KindBadge'
 import { FeedbackPanel } from '../components/FeedbackPanel'
@@ -6,7 +8,17 @@ import { useQuiz } from '../state/QuizContext'
 export function Quiz() {
   const { state, dispatch, checkAnswer, next } = useQuiz()
   const { questions, index, selected, phase, correctIndex, feedback } = state
+  const [confirmLeave, setConfirmLeave] = useState(false)
   const question = questions[index]
+
+  useEffect(() => {
+    if (!confirmLeave) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setConfirmLeave(false)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [confirmLeave])
 
   if (!question) {
     return (
@@ -31,7 +43,7 @@ export function Quiz() {
   }
 
   return (
-    <div className="screen screen-quiz">
+    <div className={`screen screen-quiz${phase === 'checked' ? ' is-checked' : ''}`}>
       <div className="quiz-progress" aria-hidden="true">
         <span style={{ width: `${progress}%` }} />
       </div>
@@ -48,7 +60,7 @@ export function Quiz() {
           type="button"
           className="quiz-exit"
           aria-label="Leave the quiz"
-          onClick={() => dispatch({ type: 'GO_GATEWAY' })}
+          onClick={() => setConfirmLeave(true)}
         >
           <LogOut size={22} strokeWidth={2} />
         </button>
@@ -118,6 +130,52 @@ export function Quiz() {
           </button>
         )}
       </div>
+
+      {confirmLeave
+        ? createPortal(
+            <div
+              className="confirm-layer"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="confirm-leave-title"
+            >
+              <button
+                type="button"
+                className="confirm-backdrop"
+                aria-label="Stay in the quiz"
+                onClick={() => setConfirmLeave(false)}
+              />
+              <div className="confirm-card">
+                <p className="confirm-title" id="confirm-leave-title">
+                  Leave the quiz?
+                </p>
+                <p className="confirm-text">
+                  This run is not saved. You'll start over from the gateway.
+                </p>
+                <div className="confirm-actions">
+                  <button
+                    type="button"
+                    className="confirm-btn"
+                    onClick={() => setConfirmLeave(false)}
+                  >
+                    Keep playing
+                  </button>
+                  <button
+                    type="button"
+                    className="confirm-btn confirm-btn-danger"
+                    onClick={() => {
+                      setConfirmLeave(false)
+                      dispatch({ type: 'GO_GATEWAY' })
+                    }}
+                  >
+                    Leave
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   )
 }

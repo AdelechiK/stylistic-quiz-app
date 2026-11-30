@@ -95,7 +95,7 @@
   }
 }
 
-/* Экраны едут slide-механикой из motion (App.tsx), без CSS-анимаций здесь. */
+/* Экраны меняются fade-механикой из motion (App.tsx), без CSS-анимаций здесь. */
 
 .screen-host {
   width: 100%;
@@ -907,6 +907,30 @@
   line-height: 22px;
 }
 
+/* Checked-состояние компактнее: фидбек добавляет высоту, а экран должен
+   оставаться в один скролл. */
+
+.screen-quiz.is-checked .quiz-quote {
+  margin-top: 12px;
+}
+
+.screen-quiz.is-checked .quiz-options {
+  margin-top: 20px;
+}
+
+.screen-quiz.is-checked .option {
+  height: 52px;
+}
+
+.screen-quiz.is-checked .feedback {
+  margin-top: 8px;
+  padding: 12px 16px;
+}
+
+.screen-quiz.is-checked .quiz-actions {
+  padding: 16px 0;
+}
+
 /* Results */
 
 .screen-results {
@@ -1528,6 +1552,109 @@
   line-height: 1;
 }
 
+/* Confirm dialog — подтверждение выхода из квиза */
+
+.confirm-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.confirm-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: rgba(0, 0, 0, 0.62);
+  cursor: pointer;
+  animation: confirm-fade 200ms var(--ease-out) both;
+}
+
+.confirm-card {
+  position: relative;
+  width: min(300px, 100%);
+  padding: 22px 18px 16px;
+  background: var(--surface);
+  border: 1px solid var(--stroke);
+  border-radius: 20px;
+  text-align: center;
+  animation: confirm-pop 220ms var(--ease-out) both;
+}
+
+.confirm-title {
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 22px;
+}
+
+.confirm-text {
+  margin-top: 6px;
+  color: var(--text-dim);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.confirm-btn {
+  flex: 1;
+  height: 44px;
+  border: 1px solid var(--stroke);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--text) 6%, var(--surface));
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  transition: transform 120ms var(--ease);
+}
+
+.confirm-btn:active {
+  transform: scale(0.985);
+}
+
+.confirm-btn-danger {
+  border-color: color-mix(in srgb, var(--bad) 45%, transparent);
+  background: color-mix(in srgb, var(--bad) 10%, var(--bg));
+  color: var(--bad);
+}
+
+@keyframes confirm-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes confirm-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confirm-backdrop,
+  .confirm-card {
+    animation: none;
+  }
+}
+
 /* Toast */
 
 .toast {
@@ -1554,4 +1681,1207 @@
 .toast[data-visible='true'] {
   opacity: 1;
   transform: translateX(-50%);
+}
+
+/* Адаптация по высоте: статичные экраны (инвайт, имя, gateway, квиз, пустой
+   результат) должны умещаться в один экран телефона в любой ориентации.
+   Тиры сжимают отступы, затем размеры; база остаётся моковой для tall-вьюпортов. */
+
+@media (max-height: 820px) {
+  .screen-invite {
+    padding-top: 120px;
+  }
+
+  .invite-logo {
+    margin-top: 14px;
+  }
+
+  .invite-logo .oni-logo {
+    width: 124px;
+    height: 124px;
+  }
+
+  .invite-line {
+    margin-top: 26px;
+  }
+
+  .invite-cta {
+    margin-top: 24px;
+  }
+
+  .invite-footer {
+    padding: 16px 0 8px;
+  }
+
+  .name-main {
+    margin-top: 110px;
+  }
+
+  .name-logo {
+    margin-top: 20px;
+  }
+
+  .name-logo .oni-logo {
+    width: 124px;
+    height: 124px;
+  }
+
+  .name-title {
+    margin-top: 34px;
+  }
+
+  .name-field {
+    margin-top: 20px;
+  }
+
+  .name-submit {
+    margin-top: 28px;
+  }
+
+  .name-joke {
+    padding: 18px 0 22px;
+  }
+
+  .screen-gateway {
+    padding-top: 16px;
+  }
+
+  .gw-greeting {
+    margin-top: 36px;
+  }
+
+  .gw-label {
+    margin-top: 16px;
+  }
+
+  .gw-modes {
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .mode-row {
+    height: 68px;
+  }
+
+  .gw-count {
+    margin-top: 30px;
+  }
+
+  .gw-slider {
+    margin-top: 10px;
+  }
+
+  .gw-count-actions {
+    margin-top: 8px;
+  }
+
+  .gw-all-chip {
+    height: 32px;
+  }
+
+  .gw-start {
+    margin-top: 28px;
+  }
+
+  .gw-footer {
+    padding-bottom: 16px;
+  }
+
+  .quiz-head {
+    margin-top: 18px;
+  }
+
+  .quiz-badge {
+    margin-top: 12px;
+  }
+
+  .quiz-prompt {
+    margin-top: 12px;
+  }
+
+  .quiz-quote {
+    margin-top: 12px;
+  }
+
+  .quiz-options {
+    gap: 10px;
+    margin-top: 24px;
+  }
+
+  .option {
+    height: 52px;
+  }
+
+  .quiz-actions {
+    padding: 16px 0;
+  }
+
+  .results-ring-wrap {
+    margin-top: 12px;
+  }
+
+  .worth-row {
+    height: 52px;
+    margin-top: 30px;
+  }
+
+  .lb-section {
+    margin-top: 24px;
+  }
+}
+
+@media (max-height: 700px) {
+  .screen-invite {
+    padding-top: 72px;
+  }
+
+  .invite-top .t13 {
+    font-size: 15px;
+    line-height: 20px;
+  }
+
+  .invite-top .t15 {
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  .invite-logo {
+    margin-top: 10px;
+  }
+
+  .invite-logo .oni-logo {
+    width: 100px;
+    height: 100px;
+  }
+
+  .invite-line {
+    margin-top: 18px;
+  }
+
+  .invite-cta {
+    margin-top: 16px;
+  }
+
+  .invite-consent {
+    margin-top: 10px;
+  }
+
+  .invite-footer {
+    padding: 10px 0 6px;
+  }
+
+  .name-main {
+    margin-top: 72px;
+  }
+
+  .name-logo {
+    margin-top: 14px;
+  }
+
+  .name-logo .oni-logo {
+    width: 100px;
+    height: 100px;
+  }
+
+  .name-title {
+    margin-top: 24px;
+  }
+
+  .name-field {
+    margin-top: 16px;
+  }
+
+  .name-submit {
+    margin-top: 22px;
+  }
+
+  .name-joke {
+    padding: 12px 0 16px;
+  }
+
+  .screen-gateway {
+    padding-top: 12px;
+  }
+
+  .gw-greeting {
+    margin-top: 24px;
+  }
+
+  .gw-label {
+    margin-top: 12px;
+  }
+
+  .gw-modes {
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .mode-row {
+    height: 62px;
+  }
+
+  .gw-count {
+    margin-top: 20px;
+  }
+
+  .gw-count-joke {
+    margin-top: 3px;
+  }
+
+  .gw-slider {
+    margin-top: 8px;
+  }
+
+  .gw-count-actions {
+    margin-top: 6px;
+  }
+
+  .gw-all-chip {
+    height: 30px;
+  }
+
+  .gw-start {
+    margin-top: 20px;
+  }
+
+  .btn {
+    height: 52px;
+  }
+
+  .gw-footer {
+    padding-bottom: 10px;
+  }
+
+  .quiz-head {
+    margin-top: 12px;
+  }
+
+  .quiz-badge {
+    margin-top: 8px;
+  }
+
+  .quiz-prompt {
+    margin-top: 8px;
+  }
+
+  .quiz-quote {
+    margin-top: 10px;
+  }
+
+  .quiz-options {
+    gap: 8px;
+    margin-top: 18px;
+  }
+
+  .option {
+    height: 48px;
+  }
+
+  .quiz-actions {
+    padding: 12px 0;
+  }
+
+  .screen-quiz.is-checked .quiz-options {
+    margin-top: 12px;
+  }
+
+  .screen-quiz.is-checked .quiz-quote {
+    margin-top: 8px;
+    font-size: 20px;
+    line-height: 23px;
+  }
+
+  .screen-quiz.is-checked .option {
+    height: 44px;
+  }
+
+  .screen-quiz.is-checked .feedback {
+    margin-top: 8px;
+    padding: 10px 14px;
+  }
+
+  .screen-quiz.is-checked .feedback-text {
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .screen-quiz.is-checked .quiz-actions {
+    padding: 8px 0;
+  }
+
+  .feedback {
+    margin-top: 10px;
+    padding: 12px 16px;
+  }
+
+  .screen-results {
+    padding-top: 18px;
+  }
+
+  .results-ring-wrap {
+    margin-top: 10px;
+  }
+
+  .ring {
+    width: 120px;
+    height: 120px;
+  }
+
+  .ring-inner {
+    inset: 13px;
+  }
+
+  .worth-row {
+    height: 52px;
+    margin-top: 24px;
+  }
+
+  .lb-section {
+    margin-top: 20px;
+  }
+}
+
+@media (max-height: 600px) {
+  .screen-invite {
+    padding-top: 36px;
+  }
+
+  .invite-top .t13 {
+    font-size: 13px;
+    line-height: 17px;
+  }
+
+  .invite-top .t15 {
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .invite-logo {
+    margin-top: 6px;
+  }
+
+  .invite-logo .oni-logo {
+    width: 76px;
+    height: 76px;
+  }
+
+  .invite-line {
+    margin-top: 10px;
+    font-size: 15px;
+    line-height: 20px;
+  }
+
+  .invite-title {
+    margin-top: 5px;
+    font-size: 22px;
+    line-height: 23px;
+  }
+
+  .invite-cta {
+    margin-top: 10px;
+  }
+
+  .invite-consent {
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .invite-footer {
+    padding: 6px 0 4px;
+  }
+
+  .invite-footer .link {
+    min-height: 32px;
+    font-size: 13px;
+  }
+
+  .link {
+    min-height: 32px;
+  }
+
+  .name-main {
+    margin-top: 36px;
+  }
+
+  .name-kicker,
+  .name-sub {
+    line-height: 20px;
+  }
+
+  .name-logo {
+    margin-top: 8px;
+  }
+
+  .name-logo .oni-logo {
+    width: 76px;
+    height: 76px;
+  }
+
+  .name-title {
+    margin-top: 14px;
+    font-size: 22px;
+    line-height: 24px;
+  }
+
+  .name-field {
+    margin-top: 12px;
+  }
+
+  .name-input {
+    height: 32px;
+    line-height: 30px;
+  }
+
+  .name-submit {
+    margin-top: 16px;
+  }
+
+  .name-joke {
+    padding: 8px 0 12px;
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  .screen-gateway {
+    padding-top: 8px;
+  }
+
+  .gw-title {
+    font-size: 22px;
+    line-height: 24px;
+  }
+
+  .gw-subtitle {
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 14px;
+  }
+
+  .gw-greeting {
+    margin-top: 14px;
+    font-size: 20px;
+    line-height: 22px;
+  }
+
+  .gw-label {
+    margin-top: 8px;
+    line-height: 18px;
+  }
+
+  .gw-modes {
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .mode-row {
+    height: 54px;
+    padding: 0 16px;
+    border-radius: 27px;
+  }
+
+  .mode-name {
+    font-size: 16px;
+    line-height: 18px;
+  }
+
+  .mode-sub {
+    font-size: 13px;
+    line-height: 15px;
+  }
+
+  .gw-count {
+    margin-top: 14px;
+  }
+
+  .gw-count-title {
+    font-size: 13px;
+    line-height: 16px;
+  }
+
+  .gw-count-joke {
+    margin-top: 2px;
+    font-size: 12px;
+    line-height: 14px;
+  }
+
+  .gw-count-value {
+    font-size: 28px;
+    line-height: 30px;
+  }
+
+  .gw-slider {
+    height: 20px;
+    margin-top: 6px;
+  }
+
+  .gw-count-actions {
+    margin-top: 4px;
+  }
+
+  .gw-all-chip {
+    height: 26px;
+    font-size: 13px;
+  }
+
+  .gw-start {
+    margin-top: 12px;
+  }
+
+  .btn {
+    height: 48px;
+    font-size: 16px;
+    border-radius: 24px;
+  }
+
+  .btn-accent::before {
+    border-radius: 24px 24px 0 0;
+  }
+
+  .gw-footer {
+    padding-bottom: 6px;
+  }
+
+  .quiz-head {
+    margin-top: 8px;
+  }
+
+  .quiz-question {
+    font-size: 17px;
+    line-height: 19px;
+  }
+
+  .quiz-exit {
+    width: 36px;
+    height: 36px;
+  }
+
+  .quiz-badge {
+    margin-top: 6px;
+  }
+
+  .kind-badge {
+    height: 26px;
+  }
+
+  .quiz-prompt {
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .quiz-quote {
+    margin-top: 8px;
+    font-size: 18px;
+    line-height: 21px;
+  }
+
+  .quiz-options {
+    gap: 6px;
+    margin-top: 12px;
+  }
+
+  .option {
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 22px;
+  }
+
+  .option-label {
+    font-size: 15px;
+    line-height: 18px;
+  }
+
+  .quiz-actions {
+    padding: 8px 0;
+  }
+
+  .feedback {
+    padding: 10px 14px;
+  }
+
+  .feedback-title,
+  .feedback-answer {
+    font-size: 15px;
+    line-height: 18px;
+  }
+
+  .feedback-text {
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .screen-quiz.is-checked .quiz-quote {
+    margin-top: 6px;
+    font-size: 16px;
+    line-height: 19px;
+  }
+
+  .screen-quiz.is-checked .quiz-options {
+    gap: 5px;
+    margin-top: 8px;
+  }
+
+  .screen-quiz.is-checked .option {
+    height: 40px;
+  }
+
+  .screen-quiz.is-checked .feedback {
+    margin-top: 6px;
+    padding: 8px 12px;
+  }
+
+  .screen-quiz.is-checked .feedback-title,
+  .screen-quiz.is-checked .feedback-answer {
+    font-size: 14px;
+    line-height: 17px;
+  }
+
+  .screen-quiz.is-checked .feedback-text {
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .screen-quiz.is-checked .quiz-actions {
+    padding: 6px 0;
+  }
+
+  .screen-results {
+    padding-top: 12px;
+  }
+
+  .results-greeting {
+    font-size: 17px;
+    line-height: 19px;
+  }
+
+  .results-ring-wrap {
+    margin-top: 8px;
+  }
+
+  .ring {
+    width: 104px;
+    height: 104px;
+  }
+
+  .ring-inner {
+    inset: 11px;
+  }
+
+  .ring-score {
+    font-size: 22px;
+    line-height: 24px;
+  }
+
+  .ring-total {
+    font-size: 12px;
+    line-height: 14px;
+  }
+
+  .results-verdict {
+    margin-top: 10px;
+    font-size: 15px;
+    line-height: 18px;
+  }
+
+  .results-share {
+    margin-top: 12px;
+  }
+
+  .worth-row {
+    height: 46px;
+    margin-top: 16px;
+    border-radius: 23px;
+  }
+
+  .results-retry {
+    margin-top: 8px;
+  }
+
+  .lb-section {
+    margin-top: 14px;
+  }
+
+  .lb-rows {
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .lb-row {
+    height: 34px;
+  }
+
+  .lb-more {
+    height: 40px;
+    margin-top: 6px;
+  }
+
+  .results-footer {
+    padding-top: 12px;
+  }
+}
+
+@media (max-height: 500px) {
+  .back-link {
+    min-height: 32px;
+    margin-top: 4px;
+    padding: 4px 0;
+    font-size: 13px;
+  }
+
+  .screen-invite {
+    padding-top: 10px;
+  }
+
+  .invite-top .t13 {
+    font-size: 13px;
+    line-height: 16px;
+  }
+
+  .invite-top .t15 {
+    font-size: 11px;
+    line-height: 14px;
+  }
+
+  .invite-logo {
+    margin-top: 4px;
+  }
+
+  .invite-logo .oni-logo {
+    width: 52px;
+    height: 52px;
+  }
+
+  .invite-line {
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 16px;
+  }
+
+  .invite-title {
+    margin-top: 2px;
+    font-size: 19px;
+    line-height: 20px;
+  }
+
+  .invite-cta {
+    margin-top: 8px;
+  }
+
+  .invite-consent {
+    margin-top: 4px;
+    font-size: 11px;
+    line-height: 14px;
+  }
+
+  .invite-footer {
+    padding: 4px 0 2px;
+  }
+
+  .invite-footer .link {
+    min-height: 28px;
+    font-size: 12px;
+  }
+
+  .link {
+    min-height: 28px;
+  }
+
+  .name-main {
+    margin-top: 16px;
+  }
+
+  .name-kicker {
+    font-size: 13px;
+    line-height: 16px;
+  }
+
+  .name-sub {
+    font-size: 11px;
+    line-height: 14px;
+  }
+
+  .name-logo {
+    margin-top: 4px;
+  }
+
+  .name-logo .oni-logo {
+    width: 52px;
+    height: 52px;
+  }
+
+  .name-title {
+    margin-top: 6px;
+    font-size: 19px;
+    line-height: 20px;
+  }
+
+  .name-field {
+    margin-top: 8px;
+  }
+
+  .name-input {
+    height: 30px;
+    padding: 0 14px;
+    font-size: 15px;
+    line-height: 28px;
+    border-radius: 15px;
+  }
+
+  .name-helper,
+  .name-error {
+    margin-top: 4px;
+    font-size: 11px;
+    line-height: 13px;
+  }
+
+  .name-submit {
+    margin-top: 10px;
+  }
+
+  .name-joke {
+    padding: 4px 0 8px;
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .screen-gateway {
+    padding-top: 4px;
+  }
+
+  .gw-title {
+    font-size: 17px;
+    line-height: 18px;
+  }
+
+  .gw-subtitle {
+    margin-top: 2px;
+    font-size: 10px;
+    line-height: 11px;
+  }
+
+  .gw-greeting {
+    margin-top: 6px;
+    font-size: 15px;
+    line-height: 16px;
+  }
+
+  .gw-label {
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 14px;
+  }
+
+  .gw-modes {
+    gap: 4px;
+    margin-top: 4px;
+  }
+
+  .mode-row {
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 20px;
+  }
+
+  .mode-icon {
+    width: 18px;
+  }
+
+  .mode-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .mode-text {
+    margin-left: 14px;
+  }
+
+  .mode-name {
+    font-size: 13px;
+    line-height: 14px;
+  }
+
+  .mode-sub {
+    font-size: 10px;
+    line-height: 12px;
+  }
+
+  .gw-count {
+    margin-top: 6px;
+  }
+
+  .gw-count-title {
+    font-size: 12px;
+    line-height: 14px;
+  }
+
+  .gw-count-joke {
+    margin-top: 1px;
+    font-size: 10px;
+    line-height: 11px;
+  }
+
+  .gw-count-value {
+    font-size: 20px;
+    line-height: 22px;
+  }
+
+  .gw-slider {
+    height: 16px;
+    margin-top: 2px;
+  }
+
+  .gw-count-actions {
+    margin-top: 2px;
+  }
+
+  .gw-all-chip {
+    height: 20px;
+    padding: 0 10px;
+    border-radius: 10px;
+    font-size: 11px;
+  }
+
+  .gw-start {
+    margin-top: 6px;
+  }
+
+  .btn {
+    height: 42px;
+    font-size: 15px;
+    border-radius: 21px;
+  }
+
+  .btn-accent::before {
+    border-radius: 21px 21px 0 0;
+  }
+
+  .gw-footer {
+    padding-bottom: 2px;
+  }
+
+  .quiz-head {
+    margin-top: 4px;
+  }
+
+  .quiz-question {
+    font-size: 14px;
+    line-height: 15px;
+  }
+
+  .quiz-score {
+    font-size: 14px;
+  }
+
+  .quiz-exit {
+    width: 30px;
+    height: 30px;
+  }
+
+  .quiz-badge {
+    margin-top: 3px;
+  }
+
+  .kind-badge {
+    height: 20px;
+    padding: 0 10px;
+    border-radius: 10px;
+    font-size: 11px;
+  }
+
+  .quiz-prompt {
+    margin-top: 3px;
+    font-size: 11px;
+    line-height: 13px;
+  }
+
+  .quiz-quote {
+    margin-top: 4px;
+    font-size: 14px;
+    line-height: 17px;
+  }
+
+  .quiz-options {
+    gap: 3px;
+    margin-top: 6px;
+  }
+
+  .option {
+    height: 38px;
+    padding: 0 10px;
+    border-radius: 19px;
+  }
+
+  .option-label {
+    margin-left: 14px;
+    font-size: 13px;
+    line-height: 15px;
+  }
+
+  .quiz-actions {
+    padding: 4px 0;
+  }
+
+  .feedback {
+    margin-top: 6px;
+    padding: 6px 10px;
+    border-radius: 10px;
+  }
+
+  .feedback-title,
+  .feedback-answer {
+    font-size: 12px;
+    line-height: 14px;
+  }
+
+  .feedback-text {
+    font-size: 11px;
+    line-height: 13px;
+  }
+
+  .screen-quiz.is-checked .quiz-quote {
+    margin-top: 2px;
+    font-size: 12px;
+    line-height: 14px;
+  }
+
+  .screen-quiz.is-checked .quiz-prompt {
+    margin-top: 2px;
+  }
+
+  .screen-quiz.is-checked .quiz-options {
+    gap: 2px;
+    margin-top: 3px;
+  }
+
+  .screen-quiz.is-checked .option {
+    height: 32px;
+  }
+
+  .screen-quiz.is-checked .feedback {
+    margin-top: 3px;
+    padding: 4px 8px;
+  }
+
+  .screen-quiz.is-checked .feedback-title,
+  .screen-quiz.is-checked .feedback-answer {
+    font-size: 11px;
+    line-height: 13px;
+  }
+
+  .screen-quiz.is-checked .feedback-text {
+    font-size: 10px;
+    line-height: 12px;
+  }
+
+  .screen-quiz.is-checked .quiz-actions {
+    padding: 2px 0;
+  }
+
+  .screen-results {
+    padding-top: 8px;
+    padding-bottom: 12px;
+  }
+
+  .results-greeting {
+    font-size: 15px;
+    line-height: 17px;
+  }
+
+  .results-ring-wrap {
+    margin-top: 6px;
+  }
+
+  .ring {
+    width: 88px;
+    height: 88px;
+  }
+
+  .ring-inner {
+    inset: 9px;
+  }
+
+  .ring-score {
+    font-size: 18px;
+    line-height: 20px;
+  }
+
+  .ring-total {
+    font-size: 11px;
+    line-height: 12px;
+  }
+
+  .results-verdict {
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 16px;
+  }
+
+  .results-share {
+    margin-top: 8px;
+  }
+
+  .worth-row {
+    height: 40px;
+    margin-top: 10px;
+    padding: 0 14px;
+    border-radius: 20px;
+  }
+
+  .worth-label {
+    margin-left: 12px;
+    font-size: 14px;
+    line-height: 16px;
+  }
+
+  .worth-chevron {
+    margin-left: 12px;
+  }
+
+  .results-retry {
+    margin-top: 6px;
+  }
+
+  .lb-section {
+    margin-top: 10px;
+  }
+
+  .lb-title {
+    font-size: 16px;
+    line-height: 18px;
+  }
+
+  .lb-rows {
+    gap: 4px;
+    margin-top: 8px;
+  }
+
+  .lb-row {
+    height: 30px;
+    padding: 0 14px;
+    border-radius: 15px;
+    font-size: 14px;
+  }
+
+  .lb-more {
+    height: 34px;
+    margin-top: 4px;
+    border-radius: 17px;
+    font-size: 13px;
+  }
+
+  .lb-empty {
+    margin-top: 20px;
+    padding: 0 24px;
+    font-size: 13px;
+    line-height: 17px;
+  }
+
+  .lb-me {
+    height: 30px;
+  }
+
+  .results-footer {
+    padding-top: 8px;
+  }
 }
