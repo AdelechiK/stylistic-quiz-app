@@ -9,9 +9,9 @@ import { appUrl, isNativeShareAvailable, quizShareText, resultShareText, share }
 const VISIBLE_ROWS = 5
 
 function verdict(percent: number): string {
-  if (percent >= 100) return 'Flawless run.'
-  if (percent >= 80) return 'Solid, not show-off.'
-  if (percent >= 50) return 'Halfway charisma.'
+  if (percent >= 100) return 'No notes.'
+  if (percent >= 80) return 'A strong showing.'
+  if (percent >= 50) return 'Halfway there.'
   return 'Room to grow.'
 }
 

@@ -6,6 +6,7 @@ type OniExpression = 'neutral' | 'interested'
 interface OniLogoProps {
   size?: number
   expression?: OniExpression
+  greeting?: boolean
 }
 
 const EYE_WIDTH = 15
@@ -24,9 +25,10 @@ const GLANCE_Y = 10
 // Суммарный сдвиг (курсор + оглядывание) клампится радиально: дальний угол
 // глаза (28 юнитов от центра) плюс сдвиг должен укладываться в радиус 48.
 const MAX_OFFSET = 14
-const GLANCE_HOLD_MS = 900
+const GLANCE_HOLD_MS = 520
 const POINTER_IDLE_MS = 1300
-const BLINK_CLOSED_MS = 90
+const BLINK_CLOSED_MS = 110
+const BLINK_GAP_MS = 170
 const DEG = 180 / Math.PI
 const ORBIT_SCALE = 0.16
 
@@ -36,7 +38,7 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 
 const wrap180 = (angle: number) => ((angle + 180) % 360 + 360) % 360 - 180
 
-export function OniLogo({ size = 140, expression = 'neutral' }: OniLogoProps) {
+export function OniLogo({ size = 140, expression = 'neutral', greeting = false }: OniLogoProps) {
   const moveRef = useRef<SVGGElement>(null)
   const blinkRef = useRef<SVGGElement>(null)
   const reduce = useReducedMotion()
@@ -59,6 +61,7 @@ export function OniLogo({ size = 140, expression = 'neutral' }: OniLogoProps) {
     let gazeX = 0
     let gazeY = 0
     let gazeRot = 0
+    let scheduleGlance: () => void = () => {}
     let pointerActive = false
     let pointerIdleTimer = 0
     let glanceX = 0
@@ -134,9 +137,7 @@ export function OniLogo({ size = 140, expression = 'neutral' }: OniLogoProps) {
         timers.forEach((id) => window.clearTimeout(id))
         timers.clear()
       } else {
-        scheduleBlink()
-        scheduleSaccade()
-        scheduleGlance()
+        if (!pointerActive) scheduleGlance()
         raf = requestAnimationFrame(frame)
       }
     }
@@ -148,67 +149,49 @@ export function OniLogo({ size = 140, expression = 'neutral' }: OniLogoProps) {
       window.addEventListener('blur', resetGaze)
     }
 
-    const scheduleBlink = () => {
+    const doubleBlink = (onComplete: () => void) => {
+      blinkTarget = 0.08
       later(() => {
-        const doubleBlink = Math.random() < 0.18
-        blinkTarget = 0.08
+        blinkTarget = 1
         later(() => {
-          blinkTarget = 1
-          if (doubleBlink) {
-            later(() => {
-              blinkTarget = 0.08
-              later(() => {
-                blinkTarget = 1
-                scheduleBlink()
-              }, BLINK_CLOSED_MS)
-            }, randomBetween(110, 190))
-          } else {
-            scheduleBlink()
-          }
-        }, BLINK_CLOSED_MS)
-      }, randomBetween(interested ? 3500 : 2200, interested ? 6500 : 4800))
+          blinkTarget = 0.08
+          later(() => {
+            blinkTarget = 1
+            onComplete()
+          }, BLINK_CLOSED_MS)
+        }, BLINK_GAP_MS)
+      }, BLINK_CLOSED_MS)
     }
-    const corners = [
-      { nx: -1, ny: -1 },
-      { nx: 1, ny: -1 },
-      { nx: -1, ny: 1 },
-      { nx: 1, ny: 1 },
+    const directions = [
+      { nx: -0.7, ny: -0.45 },
+      { nx: 0.7, ny: -0.45 },
+      { nx: 0.7, ny: 0.45 },
+      { nx: -0.7, ny: 0.45 },
     ]
-    const scheduleSaccade = () => {
+    let directionIndex = 0
+    const lookThenBlink = (direction: { nx: number; ny: number }, delay: number) => {
       later(() => {
-        const corner = corners[Math.floor(Math.random() * corners.length)]
-        const t = aim(corner.nx, corner.ny, randomBetween(1.5, 3.2), randomBetween(1.2, 2.6))
-        saccadeX = t.x
-        saccadeY = t.y
-        saccadeRot = t.rot * 0.35
+        const target = aim(direction.nx, direction.ny, GLANCE_X * 0.68, GLANCE_Y * 0.68)
+        glanceX = target.x
+        glanceY = target.y
+        glanceRot = target.rot * 0.55
         later(() => {
-          saccadeX = 0
-          saccadeY = 0
-          saccadeRot = 0
-          scheduleSaccade()
-        }, randomBetween(220, 420))
-      }, randomBetween(1400, 3800))
-    }
-    const cornersForGlance = [
-      { nx: -1, ny: -1 },
-      { nx: 1, ny: -1 },
-      { nx: -1, ny: 1 },
-      { nx: 1, ny: 1 },
-    ]
-    const scheduleGlance = () => {
-      later(() => {
-        const corner = cornersForGlance[Math.floor(Math.random() * cornersForGlance.length)]
-        const t = aim(corner.nx, corner.ny, GLANCE_X, GLANCE_Y)
-        glanceX = t.x
-        glanceY = t.y
-        glanceRot = t.rot
-        later(() => {
-          glanceX = 0
-          glanceY = 0
-          glanceRot = 0
-          scheduleGlance()
+          doubleBlink(() => {
+            glanceX = 0
+            glanceY = 0
+            glanceRot = 0
+            later(scheduleGlance, randomBetween(interested ? 4200 : 3200, interested ? 6500 : 5200))
+          })
         }, GLANCE_HOLD_MS)
-      }, randomBetween(5000, 9000))
+      }, delay)
+    }
+    scheduleGlance = () => {
+      const direction = directions[directionIndex % directions.length]
+      directionIndex += 1
+      lookThenBlink(direction, randomBetween(interested ? 4200 : 3200, interested ? 6500 : 5200))
+    }
+    const greet = () => {
+      lookThenBlink({ nx: 0.2, ny: -0.85 }, 240)
     }
     let x = baseX
     let y = baseY
@@ -247,10 +230,9 @@ export function OniLogo({ size = 140, expression = 'neutral' }: OniLogoProps) {
       raf = requestAnimationFrame(frame)
     }
     if (!paused) {
-      scheduleBlink()
-      scheduleSaccade()
-      scheduleGlance()
       raf = requestAnimationFrame(frame)
+      if (greeting) greet()
+      else scheduleGlance()
     }
 
     return () => {
