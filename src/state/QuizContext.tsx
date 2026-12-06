@@ -14,7 +14,13 @@ import {
   isNameRejected,
   isTransient,
 } from '../api/client'
-import { QUESTIONS_BY_ID, POOL_SIZES, questionsForMode } from '../data/questions'
+import {
+  QUESTIONS_BY_ID,
+  POOL_SIZES,
+  customQuestionsForConfig,
+  questionAnswers,
+  questionsForMode,
+} from '../data/questions'
 import { mockLeaderboard } from '../data/leaderboard'
 import { loadSettings, saveCount, saveMode, saveName } from '../lib/storage'
 
@@ -40,23 +46,43 @@ function shuffle<T>(items: T[]): T[] {
   return copy
 }
 
-function localQuestions(mode: QuizState['mode'], count: number): UIQuestion[] {
-  const pool = questionsForMode(mode)
+function localQuestions(
+  mode: QuizState['mode'],
+  count: number,
+  customDevices: string[],
+  customKinds: QuizState['customKinds'],
+): UIQuestion[] {
+  const pool = mode === 'custom'
+    ? customQuestionsForConfig(customDevices, customKinds)
+    : questionsForMode(mode)
   const picked = shuffle(pool).slice(0, Math.min(count, pool.length))
-  return picked.map((q) => ({
-    id: q.id,
-    kind: q.kind,
-    prompt: q.prompt,
-    text: q.text,
-    options: shuffle(q.options),
-  }))
+  return picked.map((q) => {
+    const answers = questionAnswers(q)
+    const options = [...answers, ...q.options.filter((option) => !answers.includes(option))].slice(0, 4)
+    return {
+      id: q.id,
+      kind: q.kind,
+      prompt: q.prompt,
+      text: q.text,
+      options: shuffle(options),
+      answers,
+    }
+  })
 }
 
-function localVerdict(question: UIQuestion, choice: string) {
+function localVerdict(question: UIQuestion, selected: number[]) {
+  const selectedAnswers = selected.map((index) => question.options[index]).sort()
+  const correctAnswers = [...question.answers].sort()
+  const correct =
+    selectedAnswers.length === correctAnswers.length &&
+    selectedAnswers.every((answer, index) => answer === correctAnswers[index])
   const source = QUESTIONS_BY_ID.get(question.id)
-  const correctAnswer = source?.answer ?? ''
+  const correctAnswer = question.answers.join(' / ')
   const explanation = source?.explain ?? ''
-  return { correct: choice === correctAnswer, correctAnswer, explanation }
+  const correctIndexes = question.answers
+    .map((answer) => question.options.indexOf(answer))
+    .filter((index) => index >= 0)
+  return { correct, correctIndexes, correctAnswer, explanation }
 }
 
 function toUIQuestions(
@@ -68,13 +94,19 @@ function toUIQuestions(
     options: string[]
   }>,
 ): UIQuestion[] {
-  return questions.map((q) => ({
-    id: q.id,
-    kind: q.kind,
-    prompt: q.prompt,
-    text: q.text,
-    options: q.options,
-  }))
+  return questions.map((q) => {
+    const source = QUESTIONS_BY_ID.get(q.id)
+    const answers = source ? questionAnswers(source) : []
+    const options = [...answers, ...q.options.filter((option) => !answers.includes(option))].slice(0, 4)
+    return {
+      id: q.id,
+      kind: q.kind,
+      prompt: q.prompt,
+      text: q.text,
+      options,
+      answers,
+    }
+  })
 }
 
 export function QuizProvider({ children }: { children: ReactNode }) {
@@ -98,11 +130,17 @@ export function QuizProvider({ children }: { children: ReactNode }) {
   }
 
   const startQuiz = async () => {
+    apiDegraded.current = false
+    pendingAnswer.current = null
     const mode = state.mode
-    const count = Math.max(1, Math.min(state.count, POOL_SIZES[mode]))
+    const customPool = mode === 'custom'
+      ? customQuestionsForConfig(state.customDevices, state.customKinds)
+      : null
+    const max = customPool?.length ?? POOL_SIZES[mode]
+    const count = Math.max(1, Math.min(state.count, max || 1))
     const name = (state.name || loadSettings().name || '').trim() || 'Anonymous'
     saveName(name)
-    saveMode(mode)
+    if (mode !== 'custom') saveMode(mode)
     saveCount(count)
 
     let offline = false
@@ -111,7 +149,14 @@ export function QuizProvider({ children }: { children: ReactNode }) {
 
     dispatch({ type: 'NAME_PENDING', value: true })
     try {
-      const response = await createSession(name, mode, count)
+      const response = await createSession(
+        name,
+        mode,
+        count,
+        mode === 'custom'
+          ? { devices: state.customDevices, kinds: state.customKinds }
+          : undefined,
+      )
       sessionId = response.sessionId
       questions = toUIQuestions(response.questions)
     } catch (error) {
@@ -123,27 +168,28 @@ export function QuizProvider({ children }: { children: ReactNode }) {
       offline = true
     }
 
-    if (offline) questions = localQuestions(mode, count)
+    if (offline) {
+      questions = localQuestions(mode, count, state.customDevices, state.customKinds)
+    }
     pendingAnswer.current = null
     dispatch({ type: 'QUIZ_STARTED', sessionId, offline, questions })
   }
 
-  const gradeLocally = (question: UIQuestion, selected: number) => {
-    const choice = question.options[selected]
-    const verdict = localVerdict(question, choice)
-    const correctIndex = question.options.indexOf(verdict.correctAnswer)
+  const gradeLocally = (question: UIQuestion, selected: number[]) => {
+    const verdict = localVerdict(question, selected)
     dispatch({
       type: 'ANSWER_CHECKED',
       correct: verdict.correct,
-      correctIndex: correctIndex >= 0 ? correctIndex : null,
+      correctIndexes: verdict.correctIndexes,
       correctAnswer: verdict.correctAnswer,
       explanation: verdict.explanation,
     })
+    return verdict
   }
 
   const checkAnswer = async () => {
     const { phase, selected, questions, index, sessionId } = state
-    if (phase !== 'selecting' || selected === null) return
+    if (phase !== 'selecting' || selected.length === 0) return
     const question = questions[index]
     if (!question) return
 
@@ -152,10 +198,14 @@ export function QuizProvider({ children }: { children: ReactNode }) {
 
     if (!sessionId || apiDegraded.current) return
 
+    const submittedChoices = selected.map((choiceIndex) => question.options[choiceIndex])
+
     // Ретрай — на каждый ответ: один transient-сбой не должен ломать всю сессию.
-    const submit = (async () => {
+    const previous = pendingAnswer.current ?? Promise.resolve()
+    const submit = previous.then(async () => {
+      if (apiDegraded.current) return
       try {
-        await submitAnswer(sessionId, question.id, question.options[selected])
+        await submitAnswer(sessionId, question.id, submittedChoices)
       } catch (error) {
         if (!isTransient(error)) {
           apiDegraded.current = true
@@ -163,13 +213,13 @@ export function QuizProvider({ children }: { children: ReactNode }) {
           return
         }
         try {
-          await submitAnswer(sessionId, question.id, question.options[selected])
+          await submitAnswer(sessionId, question.id, submittedChoices)
         } catch {
           apiDegraded.current = true
           dispatch({ type: 'SWITCH_OFFLINE' })
         }
       }
-    })()
+    })
     pendingAnswer.current = submit
   }
 
@@ -191,13 +241,16 @@ export function QuizProvider({ children }: { children: ReactNode }) {
       return
     }
 
-    // Последний ответ мог ещё лететь фоном — даём ему ограниченное время,
-    // чтобы сервер успел пометить сессию finished до запроса лидерборда.
-    if (pendingAnswer.current) {
-      await Promise.race([
-        pendingAnswer.current,
-        new Promise<void>((resolve) => setTimeout(resolve, 1500)),
-      ])
+    // Ответы сохраняются строго по порядку; дождаться всей очереди нужно,
+    // чтобы сервер завершил сессию до запроса позиции в рейтинге.
+    if (pendingAnswer.current) await pendingAnswer.current
+    if (apiDegraded.current) {
+      const board: LeaderboardState = {
+        ...mockLeaderboard(percent, questions.length),
+        showAll: false,
+      }
+      dispatch({ type: 'LEADERBOARD_LOADED', payload: board })
+      return
     }
 
     try {

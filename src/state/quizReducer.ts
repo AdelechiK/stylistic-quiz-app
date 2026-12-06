@@ -1,4 +1,4 @@
-import type { Mode } from '../data/questions'
+import { customQuestionsForConfig, type Mode, type QuestionKind } from '../data/questions'
 
 export type Screen = 'invite' | 'name' | 'gateway' | 'quiz' | 'results' | 'missed'
 
@@ -8,6 +8,7 @@ export interface UIQuestion {
   prompt: string
   text: string
   options: string[]
+  answers: string[]
 }
 
 export interface MissedItem {
@@ -30,9 +31,11 @@ export interface QuizState {
   sessionId: string | null
   questions: UIQuestion[]
   index: number
-  selected: number | null
+  selected: number[]
   phase: 'idle' | 'selecting' | 'checked'
-  correctIndex: number | null
+  correctIndexes: number[]
+  customDevices: string[]
+  customKinds: QuestionKind[]
   feedback: { correct: boolean; correctAnswer: string; explanation: string } | null
   score: number
   missed: MissedItem[]
@@ -52,9 +55,11 @@ export const initialState: QuizState = {
   sessionId: null,
   questions: [],
   index: 0,
-  selected: null,
+  selected: [],
   phase: 'idle',
-  correctIndex: null,
+  correctIndexes: [],
+  customDevices: [],
+  customKinds: ['def', 'ex'],
   feedback: null,
   score: 0,
   missed: [],
@@ -74,6 +79,8 @@ export type Action =
   | { type: 'NAME_PENDING'; value: boolean }
   | { type: 'MODE_CHANGED'; mode: Mode }
   | { type: 'COUNT_CHANGED'; count: number }
+  | { type: 'CUSTOM_DEVICES_CHANGED'; devices: string[] }
+  | { type: 'CUSTOM_KINDS_CHANGED'; kinds: QuestionKind[] }
   | {
       type: 'QUIZ_STARTED'
       sessionId: string | null
@@ -85,7 +92,7 @@ export type Action =
   | {
       type: 'ANSWER_CHECKED'
       correct: boolean
-      correctIndex: number | null
+      correctIndexes: number[]
       correctAnswer: string
       explanation: string
     }
@@ -117,6 +124,22 @@ export function quizReducer(state: QuizState, action: Action): QuizState {
       return { ...state, mode: action.mode }
     case 'COUNT_CHANGED':
       return { ...state, count: action.count }
+    case 'CUSTOM_DEVICES_CHANGED': {
+      const count = customQuestionsForConfig(action.devices, state.customKinds).length
+      return {
+        ...state,
+        customDevices: action.devices,
+        count: Math.max(1, Math.min(state.count, count || 1)),
+      }
+    }
+    case 'CUSTOM_KINDS_CHANGED': {
+      const count = customQuestionsForConfig(state.customDevices, action.kinds).length
+      return {
+        ...state,
+        customKinds: action.kinds,
+        count: Math.max(1, Math.min(state.count, count || 1)),
+      }
+    }
     case 'QUIZ_STARTED':
       return {
         ...state,
@@ -125,9 +148,9 @@ export function quizReducer(state: QuizState, action: Action): QuizState {
         sessionId: action.sessionId,
         questions: action.questions,
         index: 0,
-        selected: null,
+        selected: [],
         phase: 'idle',
-        correctIndex: null,
+        correctIndexes: [],
         feedback: null,
         score: 0,
         missed: [],
@@ -138,7 +161,16 @@ export function quizReducer(state: QuizState, action: Action): QuizState {
       }
     case 'OPTION_SELECTED':
       if (state.phase === 'checked') return state
-      return { ...state, selected: action.index, phase: 'selecting' }
+      {
+        const question = state.questions[state.index]
+        const multiAnswer = (question?.answers.length ?? 1) > 1
+        const selected = multiAnswer
+          ? state.selected.includes(action.index)
+            ? state.selected.filter((index) => index !== action.index)
+            : [...state.selected, action.index]
+          : [action.index]
+        return { ...state, selected, phase: 'selecting' }
+      }
     case 'SWITCH_OFFLINE':
       return { ...state, offline: true, sessionId: null }
     case 'ANSWER_CHECKED': {
@@ -150,7 +182,7 @@ export function quizReducer(state: QuizState, action: Action): QuizState {
       return {
         ...state,
         phase: 'checked',
-        correctIndex: action.correctIndex,
+        correctIndexes: action.correctIndexes,
         feedback: {
           correct: action.correct,
           correctAnswer: action.correctAnswer,
@@ -164,9 +196,9 @@ export function quizReducer(state: QuizState, action: Action): QuizState {
       return {
         ...state,
         index: state.index + 1,
-        selected: null,
+        selected: [],
         phase: 'idle',
-        correctIndex: null,
+        correctIndexes: [],
         feedback: null,
       }
     case 'FINISHED':
@@ -192,9 +224,9 @@ export function quizReducer(state: QuizState, action: Action): QuizState {
         sessionId: null,
         questions: [],
         index: 0,
-        selected: null,
+        selected: [],
         phase: 'idle',
-        correctIndex: null,
+        correctIndexes: [],
         feedback: null,
         score: 0,
         missed: [],

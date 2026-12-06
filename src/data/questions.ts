@@ -1,4 +1,4 @@
-export type Mode = 'mixed' | 'def' | 'ex'
+export type Mode = 'mixed' | 'def' | 'ex' | 'custom'
 export type QuestionKind = 'def' | 'ex'
 
 export interface Question {
@@ -13,9 +13,10 @@ export interface Question {
   explain: string
   options: string[]
   correct_index: number
+  accepted_answers?: string[]
 }
 
-export const QUESTIONS: Question[] = [
+const RAW_QUESTIONS: Question[] = [
   {
     id: 1,
     group: "onomatopoeia",
@@ -2956,15 +2957,332 @@ export const QUESTIONS: Question[] = [
   },
 ]
 
+const ANSWER_REVIEWS: Record<
+  number,
+  { primary?: string; alternatives: string[]; explain: string }
+> = {
+  2: {
+    alternatives: ['One-word sentences'],
+    explain: "Onomatopoeia imitates the door's sound in 'Bang'. The exclamation is also a one-word sentence: that describes its form, while onomatopoeia describes its sound effect.",
+  },
+  4: {
+    alternatives: ['Euphony'],
+    explain: "Onomatopoeia: 'rustling' and the repeated sibilants make the curtain audible. Euphony describes the line's soft, smooth overall sound; it names the general effect rather than the sound imitation.",
+  },
+  10: {
+    alternatives: ['Alliteration'],
+    explain: "Assonance repeats vowel sounds, especially in 'dreary' and 'weary'. Alliteration also links 'while', 'weak' and 'weary' through their initial w sound.",
+  },
+  14: {
+    alternatives: ['Onomatopoeia'],
+    explain: "Euphony comes from the smooth, humming m and n sounds across the line. 'Moan' and 'murmuring' also imitate audible sounds, so the line uses onomatopoeia as well.",
+  },
+  15: {
+    alternatives: ['Alliteration'],
+    explain: "Euphony describes the smooth overall sound. Alliteration is the specific repeated s sound in 'silver', 'stream', 'slipped' and 'slowly'.",
+  },
+  18: {
+    alternatives: ['Alliteration'],
+    explain: "Cacophony is the harsh, grinding sound across the sentence. Alliteration is the repeated initial g sound in 'grinding' and 'gears'; one is the overall effect, the other the repeated consonant pattern.",
+  },
+  32: {
+    alternatives: ['Metonymy'],
+    explain: "Synecdoche uses the part 'hands' for the sailors. Metonymy is the broader name for substitution by close association, and synecdoche is often treated as its part–whole subtype.",
+  },
+  33: {
+    alternatives: ['Metonymy'],
+    explain: "Synecdoche uses the car's 'wheels', a part, to mean the whole car. Metonymy is the broader association-based category; synecdoche specifies the part–whole relation.",
+  },
+  34: {
+    alternatives: ['Metonymy'],
+    explain: "Synecdoche uses 'feet', a part of the child, to refer to the whole child. Metonymy is the broader association-based category; synecdoche specifies the part–whole relation.",
+  },
+  54: {
+    alternatives: ['Anticlimax'],
+    explain: "Semantically false chain describes the list mixing abstract qualities with a physical feature. Anticlimax describes the drop from 'great experience' and 'strong principles' to the trivial 'red moustache'.",
+  },
+  58: {
+    alternatives: ['Pun (play on words)'],
+    explain: "Violation of a phraseological unit makes the idiom 'open a can of worms' literal while fishing. That double literal and idiomatic reading also creates a pun; the first label names the altered idiom, the second the play between meanings.",
+  },
+  63: {
+    alternatives: ['Metaphor'],
+    explain: "'Silvery' is an epithet because it gives the laugh an expressive quality. It is also a metaphor: the laugh is described through a quality associated with silver. Epithet describes the expressive modifier; metaphor describes the transfer by similarity.",
+  },
+  73: {
+    alternatives: ['Irony'],
+    explain: "Understatement deliberately reduces the praise to 'all right'. The gap between that mild response and the best dinner of the speaker's life can also make it ironic; one is the degree of the statement, the other its relation to the situation.",
+  },
+  75: {
+    alternatives: ['Metaphor'],
+    explain: "Oxymoron joins the contradictory words 'living' and 'death'. The phrase also works metaphorically for a life that feels like death; oxymoron names the contradiction, metaphor the figurative meaning.",
+  },
+  90: {
+    alternatives: ['One-member sentences'],
+    explain: "'Silence' is a one-word sentence because it contains one word. It is also a one-member sentence because the noun alone forms a complete nominal utterance; the labels describe word count and sentence structure.",
+  },
+  106: {
+    alternatives: ['Ellipsis'],
+    explain: "Parcellation breaks one thought into separate sentences for emphasis. 'Without a word' and 'Forever' also leave out the recoverable subject and verb 'he left', which is ellipsis.",
+  },
+  108: {
+    alternatives: ['Ellipsis'],
+    explain: "Parcellation separates the afterthought 'Very tired' for emphasis. That fragment also omits the recoverable words 'I am', which is ellipsis.",
+  },
+  111: {
+    alternatives: ['Types of repetition'],
+    explain: "Parallel construction repeats the same subject–verb structure. The repeated 'I' at the start of each clause is also anaphora, a type of repetition; one answer names the syntax, the other the repeated opening.",
+  },
+  112: {
+    alternatives: ['Types of repetition'],
+    explain: "Parallel construction repeats the 'the more + clause' structure. 'The more' also recurs at the start of both clauses, which is anaphora, a type of repetition.",
+  },
+  113: {
+    alternatives: ['Types of repetition'],
+    explain: "Parallel construction repeats the same clause pattern. The verb 'likes' also recurs in each sentence, so the example contains repetition as well; one label names the shared syntax, the other the repeated word.",
+  },
+  115: {
+    alternatives: ['Parallel construction'],
+    explain: "Polysyndeton repeats 'and' between clauses. The clauses also share the same subject–verb pattern, which is parallel construction; one device concerns conjunctions, the other syntax.",
+  },
+  116: {
+    alternatives: ['Parallel construction'],
+    explain: "Polysyndeton repeats 'and' before each item. The coordinated noun phrases are also parallel in form; one answer identifies the conjunction pattern, the other the matching structure of the list.",
+  },
+  122: {
+    alternatives: ['Parallel construction'],
+    explain: "Antithesis contrasts 'err' with 'forgive' and 'human' with 'divine'. Parallel construction describes the matching syntax of the two clauses; one device is the contrast, the other the form that carries it.",
+  },
+  140: {
+    alternatives: ['Paraphrasing'],
+    explain: "Periphrasis replaces the direct name 'Rome' with the descriptive title 'The Eternal City'. It also restates the same referent in different words, which is paraphrasing; periphrasis is the deliberate naming device, paraphrasing is the broader rewording process.",
+  },
+  141: {
+    alternatives: ['Paraphrasing'],
+    explain: "Periphrasis replaces 'the King' with the descriptive title 'His Majesty'. The title also rewords the same referent, which is paraphrasing; periphrasis specifically renames through a description or title.",
+  },
+  142: {
+    alternatives: ['Paraphrasing'],
+    explain: "Periphrasis replaces 'my wife or husband' with the descriptive expression 'my better half'. It also conveys the same idea in different words, which is paraphrasing; periphrasis is the stylistic renaming.",
+  },
+  144: {
+    alternatives: ['Parallel construction'],
+    explain: "Anaphora repeats 'it was' at the beginning of both clauses. The clauses also share the same syntactic structure, which is parallel construction; one describes the repeated opening, the other the matching form.",
+  },
+  146: {
+    alternatives: ['Parallel construction'],
+    explain: "Epiphora repeats 'the people' at the end of each phrase. The three phrases also share the same preposition-plus-noun structure, which is parallel construction.",
+  },
+  152: {
+    alternatives: ['Anadiplosis'],
+    explain: "Chain repetition links several clauses by carrying each ending into the next opening. Each individual link is anadiplosis; chain repetition names the extended sequence, while anadiplosis names the local link.",
+  },
+  154: {
+    alternatives: ['Anaphora'],
+    explain: "Successive repetition places 'I want' directly after itself several times. The phrase also opens each repeated unit, which is anaphora; one label describes immediate repetition, the other position at the beginning.",
+  },
+  176: {
+    alternatives: ['Assonance'],
+    explain: "Alliteration repeats the initial f sound in 'Full', 'fathom', 'five' and 'father'. Assonance also repeats the /aɪ/ vowel in 'five', 'thy' and 'lies'.",
+  },
+  177: {
+    alternatives: ['Alliteration'],
+    explain: "Assonance repeats the long o sound in 'do' and 'go'. Alliteration also repeats the initial g sound in 'go', 'gentle' and 'good'.",
+  },
+  178: {
+    alternatives: ['Alliteration'],
+    explain: "Euphony describes the line's smooth overall sound. Alliteration is the specific repeated m sound in 'mists' and 'mellow'; one names the general effect, the other its consonant pattern.",
+  },
+  179: {
+    alternatives: ['Alliteration'],
+    explain: "Cacophony describes the rough, harsh sound across the line. Alliteration repeats the initial k sound in 'knock-kneed', 'coughing' and 'cursed'; one is the overall effect, the other a specific consonant pattern.",
+  },
+  183: {
+    alternatives: ['Metonymy'],
+    explain: "Metonymy uses 'ears' for the people who listen, based on their association. Synecdoche is also valid because ears are a part standing for the whole person; it names the specific part–whole relation.",
+  },
+  189: {
+    alternatives: ['Pun (play on words)'],
+    explain: "Violation of a phraseological unit rebuilds the proverb about leading a horse to water. 'Horticulture' also echoes the sounds of the original phrase and creates wordplay, so the example is a pun as well.",
+  },
+  197: {
+    alternatives: ['Parallel construction'],
+    explain: "Sentence length uses the long build-up followed by the short sentence for a sudden stop. The repeated -ing phrases ('setting', 'lighting', 'chilling', 'picking', 'rehearsing') also form parallel construction.",
+  },
+  198: {
+    alternatives: ['One-member sentences'],
+    explain: "'Great' is a one-word sentence because it contains one word. It is also a one-member sentence: the single-word nominal utterance stands on its own. The first label counts words; the second describes structure.",
+  },
+  202: {
+    alternatives: ['Ellipsis'],
+    explain: "Parcellation breaks a complete thought into emphatic fragments. 'Every street' and 'Every shadow' also omit the recoverable words 'he knew', which is ellipsis.",
+  },
+  204: {
+    alternatives: ['Antithesis'],
+    explain: "Parallel construction repeats the 'with + noun phrase' structure. Antithesis also contrasts 'malice' with 'charity' and 'none' with 'all'; one answer names the matching form, the other the opposing ideas.",
+  },
+  205: {
+    alternatives: ['Parallel construction'],
+    explain: "Polysyndeton repeats 'and' between clauses. The clauses also use a matching subject–verb pattern, which is parallel construction; the devices describe conjunctions and syntax respectively.",
+  },
+  212: {
+    alternatives: ['Paraphrasing'],
+    explain: "Periphrasis renames Shakespeare as 'the sweet Swan of Avon'. The expression also rewords the same person through a description, which is paraphrasing; periphrasis is the deliberate stylistic renaming.",
+  },
+  213: {
+    alternatives: ['Parallel construction'],
+    explain: "Anaphora repeats 'we shall fight' at the beginning of successive clauses. Those clauses also repeat the same syntactic frame, which is parallel construction.",
+  },
+  214: {
+    alternatives: ['Parallel construction'],
+    explain: "Epiphora repeats 'and nobody cared' at the end of both sentences. The two sentences also use the same syntactic pattern, which is parallel construction.",
+  },
+  215: {
+    primary: 'Anaphora',
+    alternatives: ['Epiphora'],
+    explain: "Anaphora repeats 'the sea' at the beginning of both clauses. Epiphora repeats 'calm' at the end of both; the two labels describe repetition at the start and end respectively.",
+  },
+  216: {
+    alternatives: ['Parallel construction'],
+    explain: "Anadiplosis carries 'Marathon' from the end of the first clause to the beginning of the next. The clauses also share a subject–verb–complement structure, which is parallel construction.",
+  },
+  221: {
+    alternatives: ['Associated epithet'],
+    explain: "Simple epithet describes the form: 'yellow' is a single adjective. Associated epithet describes the meaning: yellow is a natural feature of the wood in the autumn image. These are structural and semantic classifications.",
+  },
+  156: {
+    alternatives: ['Simple epithet'],
+    explain: "Associated epithet describes the meaning: darkness naturally belongs to a forest. Simple epithet describes the form: 'dark' is one adjective. The same epithet fits both classifications.",
+  },
+  157: {
+    alternatives: ['Simple epithet'],
+    explain: "Associated epithet describes the meaning: grass is naturally green. Simple epithet describes the form: 'green' is one adjective. The two labels classify meaning and structure.",
+  },
+  159: {
+    alternatives: ['Simple epithet'],
+    explain: "Unassociated epithet describes the unexpected, figurative quality of a laugh being 'silvery'. Simple epithet describes its form: one adjective modifies the noun.",
+  },
+  161: {
+    alternatives: ['Unassociated epithet'],
+    explain: "Simple epithet describes the form: 'warm' is one adjective. Unassociated epithet describes its figurative meaning: warmth is transferred from physical touch to the impression of a smile.",
+  },
+  163: {
+    alternatives: ['Associated epithet'],
+    explain: "Compound epithet describes the hyphenated form 'kind-hearted'. Associated epithet describes its meaning: kindness is a natural character quality of a person. The labels classify structure and meaning.",
+  },
+  164: {
+    alternatives: ['Associated epithet'],
+    explain: "Compound epithet describes the hyphenated form 'snow-white'. Associated epithet describes its meaning: the colour is a natural attribute of the dress. The labels classify structure and meaning.",
+  },
+  166: {
+    alternatives: ['Unassociated epithet'],
+    explain: "Phrasal epithet describes the phrase turned into an attribute. Unassociated epithet describes its subjective force: 'never-to-be-forgotten' is an unusual personal evaluation of the evening.",
+  },
+  167: {
+    alternatives: ['Unassociated epithet'],
+    explain: "Phrasal epithet describes the phrase 'don't-touch-me' used as an attribute. Unassociated epithet describes its unexpected, subjective quality as a way of characterizing the look.",
+  },
+  169: {
+    alternatives: ['Unassociated epithet'],
+    explain: "Sentence epithet describes the complete clause 'I did it myself' used as an attribute. Unassociated epithet describes the unusual personal impression attached to the feeling.",
+  },
+  170: {
+    alternatives: ['Unassociated epithet'],
+    explain: "Sentence epithet describes the complete clause used as an attribute. Unassociated epithet describes the subjective, unexpected impression attached to the expression.",
+  },
+  172: {
+    alternatives: ['Simple epithet', 'Unassociated epithet'],
+    explain: "Transferred epithet shifts sleeplessness from the person to the night. 'Sleepless' is also a simple one-word adjective, and it is unassociated because the night itself cannot literally be sleepless; these labels describe form, transfer and meaning.",
+  },
+  174: {
+    alternatives: ['Unassociated epithet'],
+    explain: "Reversed epithet describes the noun pattern 'a shadow of a smile'. Unassociated epithet describes its unexpected, figurative quality; one label is structural, the other semantic.",
+  },
+  219: {
+    alternatives: ['Simple epithet'],
+    explain: "Associated epithet describes the natural features in 'cloudless climes' and 'starry skies'. Simple epithet describes the form of each adjective; the labels classify meaning and structure.",
+  },
+  220: {
+    alternatives: ['Simple epithet'],
+    explain: "Unassociated epithet describes the unexpected comparison in 'velvet voice'. Simple epithet describes its form: one adjective modifies the noun.",
+  },
+  222: {
+    alternatives: ['Unassociated epithet'],
+    explain: "Compound epithet describes the hyphenated form 'soft-dying'. Unassociated epithet describes its figurative meaning: a day is given the unexpected quality of dying.",
+  },
+  223: {
+    alternatives: ['Sentence (clausal) epithet', 'Unassociated epithet'],
+    explain: "Phrasal epithet describes the multiword expression used before 'look'. It is also a sentence (clausal) epithet because the full question 'what is even happening?' acts as one attribute, and it is unassociated because the phrase gives a subjective impression.",
+  },
+  224: {
+    alternatives: ['Phrasal epithet', 'Unassociated epithet'],
+    explain: "Sentence epithet describes the complete clause 'I told you so' used as an attribute. It is also a phrasal epithet because that whole expression modifies 'smile', and it is unassociated because the description is subjective.",
+  },
+  225: {
+    alternatives: ['Simple epithet', 'Unassociated epithet'],
+    explain: "Transferred epithet moves weariness from the plowman to the way. 'Weary' is also a simple one-word adjective, and it is unassociated because a way cannot literally feel tired; the labels describe form, transfer and meaning.",
+  },
+  226: {
+    alternatives: ['Unassociated epithet'],
+    explain: "Reversed epithet describes the noun pattern 'a giant of a man'. Unassociated epithet describes the figurative, unexpected description; one label is structural, the other semantic.",
+  },
+}
+
+export const QUESTIONS: Question[] = RAW_QUESTIONS.map((question) => {
+  const review = ANSWER_REVIEWS[question.id]
+  if (!review) return question
+  const answer = review.primary ?? question.answer
+  const acceptedAnswers = [answer, ...review.alternatives]
+  const options = [...acceptedAnswers, ...question.options.filter((option) => !acceptedAnswers.includes(option))].slice(0, 4)
+  return {
+    ...question,
+    answer,
+    accepted_answers: review.alternatives,
+    explain: review.explain,
+    options,
+    correct_index: options.indexOf(answer),
+  }
+})
+
+export function questionAnswers(question: Question): string[] {
+  return [question.answer, ...(question.accepted_answers ?? [])]
+}
+
+export function deviceForQuestion(question: Question): string {
+  if (question.family === 'rep') return 'Types of repetition'
+  if (question.family === 'epi') return 'Epithet'
+  return question.answer
+}
+
+export function devicesForQuestion(question: Question): string[] {
+  if (question.family === 'rep') return ['Types of repetition']
+  if (question.family === 'epi') return ['Epithet']
+  return questionAnswers(question)
+}
+
+export const DEVICE_OPTIONS = [...new Set(QUESTIONS.filter((question) => question.family === 'main').map((question) => question.answer))]
+
+export function customQuestionsForConfig(devices: string[], kinds: QuestionKind[]): Question[] {
+  const selected = new Set(devices)
+  const selectedKinds = new Set(kinds)
+  return QUESTIONS.filter(
+    (question) =>
+      selectedKinds.has(question.kind) &&
+      devicesForQuestion(question).some((device) => selected.has(device)),
+  )
+}
+
 export const POOL_SIZES: Record<Mode, number> = {
   mixed: QUESTIONS.length,
   def: QUESTIONS.filter((q) => q.kind === 'def').length,
   ex: QUESTIONS.filter((q) => q.kind === 'ex').length,
+  custom: QUESTIONS.length,
 }
 
 export const QUESTIONS_BY_ID = new Map(QUESTIONS.map((q) => [q.id, q]))
 
 export function questionsForMode(mode: Mode): Question[] {
   if (mode === 'mixed') return QUESTIONS
+  if (mode === 'custom') return QUESTIONS
   return QUESTIONS.filter((q) => q.kind === mode)
 }

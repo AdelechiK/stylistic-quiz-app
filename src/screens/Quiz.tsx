@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowLeft, ArrowRight, Check, LogOut, Target, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Flag, LogOut, Target, X } from 'lucide-react'
 import { KindBadge } from '../components/KindBadge'
 import { FeedbackPanel } from '../components/FeedbackPanel'
 import { useQuiz } from '../state/QuizContext'
 
 export function Quiz() {
   const { state, dispatch, checkAnswer, next } = useQuiz()
-  const { questions, index, selected, phase, correctIndex, feedback } = state
+  const { questions, index, selected, phase, correctIndexes, feedback } = state
   const [confirmLeave, setConfirmLeave] = useState(false)
   const layerRef = useRef<HTMLDivElement>(null)
   const question = questions[index]
@@ -56,13 +56,14 @@ export function Quiz() {
   }
 
   const last = index === questions.length - 1
+  const requiredSelections = question.answers.length > 1 ? 2 : 1
   const progress = ((index + (phase === 'checked' ? 1 : 0)) / questions.length) * 100
 
   const rowState = (rowIndex: number) => {
-    if (phase !== 'checked') return rowIndex === selected ? ' is-selected' : ''
-    if (correctIndex === null) return rowIndex === selected ? ' is-selected' : ''
-    if (rowIndex === correctIndex) return ' is-correct'
-    if (rowIndex === selected) return ' is-wrong'
+    const isSelected = selected.includes(rowIndex)
+    if (phase !== 'checked') return isSelected ? ' is-selected' : ''
+    if (correctIndexes.includes(rowIndex)) return ' is-correct'
+    if (isSelected) return ' is-wrong'
     return ''
   }
 
@@ -103,6 +104,12 @@ export function Quiz() {
         <p className="quiz-prompt t15">{question.prompt}</p>
         <p className="quiz-quote">{question.text}</p>
 
+        {question.answers.length > 1 && phase !== 'checked' ? (
+          <p className="quiz-multi-note" role="note">
+            Select two or more answer options
+          </p>
+        ) : null}
+
         <div className="quiz-options" role="group" aria-label="Answer options">
           {question.options.map((option, rowIndex) => {
             const rowClass = rowState(rowIndex)
@@ -113,11 +120,11 @@ export function Quiz() {
                 className={`option${rowClass}`}
                 onClick={() => dispatch({ type: 'OPTION_SELECTED', index: rowIndex })}
                 disabled={phase === 'checked'}
-                aria-pressed={rowIndex === selected}
+                aria-pressed={selected.includes(rowIndex)}
               >
                 <span className="option-num tnum">{rowIndex + 1}</span>
                 <span className="option-label">{option}</span>
-                {phase === 'checked' && feedback?.correct && rowIndex === correctIndex ? (
+                {phase === 'checked' && correctIndexes.includes(rowIndex) ? (
                   <span className="option-mark" aria-hidden="true">
                     <Check size={22} strokeWidth={2.5} />
                   </span>
@@ -139,7 +146,11 @@ export function Quiz() {
         {phase === 'checked' ? (
           <button type="button" className="btn btn-accent" onClick={() => void next()}>
             {last ? 'Finish' : 'Next'}
-            {last ? null : (
+            {last ? (
+              <span className="btn-icon" aria-hidden="true">
+                <Flag size={20} strokeWidth={2} />
+              </span>
+            ) : (
               <span className="btn-icon" aria-hidden="true">
                 <ArrowRight size={20} strokeWidth={2} />
               </span>
@@ -150,7 +161,7 @@ export function Quiz() {
             type="button"
             className="btn btn-accent"
             onClick={() => void checkAnswer()}
-            disabled={phase !== 'selecting'}
+            disabled={phase !== 'selecting' || selected.length < requiredSelections}
           >
             Check
             <span className="btn-icon" aria-hidden="true">

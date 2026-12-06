@@ -2,7 +2,12 @@ export const API_BASE = 'https://stylistic-quiz-api.adelzaripov.workers.dev/api/
 
 const REQUEST_TIMEOUT = 8000
 
-export type ApiMode = 'mixed' | 'def' | 'ex'
+export type ApiMode = 'mixed' | 'def' | 'ex' | 'custom'
+
+export interface CustomSessionConfig {
+  devices: string[]
+  kinds: Array<'def' | 'ex'>
+}
 
 export interface ApiQuestion {
   id: number
@@ -76,17 +81,18 @@ export function createSession(
   name: string,
   mode: ApiMode,
   count: number,
+  custom?: CustomSessionConfig,
 ): Promise<SessionResponse> {
   return request<SessionResponse>('/sessions', {
     method: 'POST',
-    body: JSON.stringify({ name, mode, count }),
+    body: JSON.stringify({ name, mode, count, ...custom }),
   })
 }
 
 export function submitAnswer(
   sessionId: string,
   questionId: number,
-  choice: string,
+  choice: string[],
 ): Promise<AnswerResponse> {
   return request<AnswerResponse>(`/sessions/${sessionId}/answers`, {
     method: 'POST',
